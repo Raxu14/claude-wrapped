@@ -4,6 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Claude Wrapped</title>
+<script>
+  /* Language: a choice saved by the visitor wins, then ?lang=, then the browser language. No IP lookup, no third party. */
+  (function () {
+    var page = 'en', saved = null, q = null;
+    try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+    try { if (q) localStorage.setItem('cw-lang', q); saved = q || localStorage.getItem('cw-lang'); } catch (e) { saved = q; }
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    var want = saved ? (/^pl/i.test(saved) ? 'pl' : 'en') : (page === 'en' && /^pl/i.test(langs[0]) ? 'pl' : page);
+    if (want !== page) { location.replace((want === 'pl' ? 'pl.html' : 'index.html') + location.hash); return; }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[hreflang]');
+      if (a) { try { localStorage.setItem('cw-lang', a.getAttribute('hreflang')); } catch (err) {} }
+    });
+  })();
+</script>
 <meta name="description" content="An unofficial open source tool that turns your local Claude Code logs into an animated 12-slide recap.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -729,6 +744,7 @@
             <tbody>
               <tr><td>Cookies</td><td><span class="tag zero">None</span></td><td>The page creates no cookies.</td><td>Not applicable</td></tr>
               <tr><td><code class="inline-code">cw-notice</code></td><td><span class="tag">Local storage</span></td><td>Remembers that the privacy notice was closed. Strictly necessary, contains no personal data.</td><td>Until you clear site data</td></tr>
+              <tr><td><code class="inline-code">cw-lang</code></td><td><span class="tag">Local storage</span></td><td>Remembers the page language, only after you pick it yourself with the EN / PL switch. Without it the page follows your browser language. Contains no personal data.</td><td>Until you clear site data</td></tr>
               <tr><td>Google Fonts</td><td><span class="tag">External connection</span></td><td>Loads fonts from <code class="inline-code">fonts.googleapis.com</code> and <code class="inline-code">fonts.gstatic.com</code>. Google receives your IP address in the process. No cookies are set.</td><td>Once, on page load</td></tr>
             </tbody>
           </table>
@@ -874,7 +890,7 @@ SOFTWARE.</pre>
 </dialog>
 
 <aside class="notice" id="notice" aria-labelledby="notice-h" hidden>
-  <p id="notice-h"><strong>This page uses no cookies.</strong> Fonts load from Google Fonts, and closing this notice is remembered locally in your browser.</p>
+  <p id="notice-h"><strong>This page uses no cookies.</strong> Fonts load from Google Fonts, and closing this notice and your language choice are remembered locally in your browser.</p>
   <div class="row-btns" style="margin-top:0">
     <button class="btn btn-main" type="button" id="noticeOk">Got it</button>
     <a class="btn btn-quiet" href="#cookies" id="noticeMore">Details</a>

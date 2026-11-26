@@ -4,6 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Claude Wrapped</title>
+<script>
+  /* Language: a choice saved by the visitor wins, then ?lang=, then the browser language. No IP lookup, no third party. */
+  (function () {
+    var page = 'pl', saved = null, q = null;
+    try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {}
+    try { if (q) localStorage.setItem('cw-lang', q); saved = q || localStorage.getItem('cw-lang'); } catch (e) { saved = q; }
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    var want = saved ? (/^pl/i.test(saved) ? 'pl' : 'en') : (page === 'en' && /^pl/i.test(langs[0]) ? 'pl' : page);
+    if (want !== page) { location.replace((want === 'pl' ? 'pl.html' : 'index.html') + location.hash); return; }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[hreflang]');
+      if (a) { try { localStorage.setItem('cw-lang', a.getAttribute('hreflang')); } catch (err) {} }
+    });
+  })();
+</script>
 <meta name="description" content="Nieoficjalne narzędzie open source, które z lokalnych logów Claude Code tworzy animowane podsumowanie w 12 slajdach.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -729,6 +744,7 @@
             <tbody>
               <tr><td>Pliki cookies</td><td><span class="tag zero">Brak</span></td><td>Strona nie tworzy żadnych plików cookies.</td><td>Nie dotyczy</td></tr>
               <tr><td><code class="inline-code">cw-notice</code></td><td><span class="tag">Pamięć lokalna</span></td><td>Zapamiętuje, że komunikat o prywatności został zamknięty. Niezbędne do działania strony, nie zawiera danych osobowych.</td><td>Do wyczyszczenia danych witryny</td></tr>
+              <tr><td><code class="inline-code">cw-lang</code></td><td><span class="tag">Pamięć lokalna</span></td><td>Zapamiętuje język strony, tylko jeśli sam go wybierzesz przełącznikiem EN / PL. Bez tego strona kieruje się językiem przeglądarki. Nie zawiera danych osobowych.</td><td>Do wyczyszczenia danych witryny</td></tr>
               <tr><td>Google Fonts</td><td><span class="tag">Połączenie zewnętrzne</span></td><td>Pobranie krojów pisma z <code class="inline-code">fonts.googleapis.com</code> i <code class="inline-code">fonts.gstatic.com</code>. Google otrzymuje przy tym Twój adres IP. Nie zapisuje cookies.</td><td>Jednorazowo przy wczytaniu</td></tr>
             </tbody>
           </table>
@@ -874,7 +890,7 @@ SOFTWARE.</pre>
 </dialog>
 
 <aside class="notice" id="notice" aria-labelledby="notice-h" hidden>
-  <p id="notice-h"><strong>Ta strona nie używa plików cookies.</strong> Kroje pisma pobieramy z Google Fonts, a zamknięcie tego komunikatu zapamiętujemy lokalnie w Twojej przeglądarce.</p>
+  <p id="notice-h"><strong>Ta strona nie używa plików cookies.</strong> Kroje pisma pobieramy z Google Fonts, a zamknięcie tego komunikatu i wybór języka zapamiętujemy lokalnie w Twojej przeglądarce.</p>
   <div class="row-btns" style="margin-top:0">
     <button class="btn btn-main" type="button" id="noticeOk">Rozumiem</button>
     <a class="btn btn-quiet" href="#cookies" id="noticeMore">Szczegóły</a>
