@@ -1,0 +1,1516 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude Wrapped</title>
+<meta name="description" content="Nieoficjalne narzędzie open source, które z lokalnych logów Claude Code tworzy animowane podsumowanie w 12 slajdach.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* Layout: ciepła, papierowa strona. Hero z licznikiem jak drogomierz, potem historia przewijana z przypiętym telefonem, schemat działania, kroki obok terminala, sekcje prawne. */
+  :root {
+    --bg: #f7f3ec;
+    --surface: #fffdf9;
+    --surface-2: #efe8dc;
+    --line: #ddd2c1;
+    --fg: #1f1a16;
+    --fg-soft: #5b5047;
+    --clay: #a94e2c;
+    --clay-fill: #c8613b;
+    --clay-soft: #f1dccf;
+    --sage: #56643f;
+    --night: #221d19;
+    --night-fg: #f6efe5;
+    --night-soft: #c9bcad;
+    --focus: #1f5fd1;
+    --display: "Source Serif 4", "Iowan Old Style", Georgia, "Times New Roman", serif;
+    --body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+    --r: 20px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1714; --surface: #231f1b; --surface-2: #2d2823; --line: #3e3731;
+      --fg: #f3ede4; --fg-soft: #bdb1a3; --clay: #e9967a; --clay-fill: #d0683f; --clay-soft: #3b2a22;
+      --sage: #a9b98a; --night: #12100e; --night-fg: #f6efe5; --night-soft: #c9bcad; --focus: #8ab4ff;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1a1714; --surface: #231f1b; --surface-2: #2d2823; --line: #3e3731;
+    --fg: #f3ede4; --fg-soft: #bdb1a3; --clay: #e9967a; --clay-fill: #d0683f; --clay-soft: #3b2a22;
+    --sage: #a9b98a; --night: #12100e; --night-fg: #f6efe5; --night-soft: #c9bcad; --focus: #8ab4ff;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.65 var(--body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  a { color: var(--clay); text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 600; letter-spacing: -.02em; line-height: 1.06; margin: 0; text-wrap: balance; }
+  p { margin: 0; }
+  button { font: inherit; color: inherit; }
+  .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .skip { position: absolute; left: 16px; top: -100px; z-index: 100; background: var(--fg); color: var(--bg); padding: 12px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; }
+  .skip:focus { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+  .progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60; transform-origin: 0 50%; transform: scaleX(0); background: var(--clay-fill); }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 50; background: var(--bg); }
+  /* delikatne ziarno papieru */
+  body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 80; opacity: .035; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  .glow { position: fixed; left: 0; top: 0; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; pointer-events: none; z-index: -1; background: radial-gradient(closest-side, var(--clay-soft), transparent); opacity: 0; transition: opacity .6s; }
+  .glow.on { opacity: .9; }
+
+  /* ---------- nawigacja ---------- */
+  .nav-band { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 40; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid transparent; transition: border-color .3s; }
+  .nav-band.scrolled { border-bottom-color: var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 68px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; font: 600 1.2rem var(--display); color: var(--fg); text-decoration: none; white-space: nowrap; }
+  .logo svg { width: 34px; height: 34px; flex: none; }
+  .logo rect { transform-origin: 16px 28px; transition: transform .6s var(--ease); }
+  .logo:hover .c1 { transform: rotate(-16deg); } .logo:hover .c3 { transform: rotate(16deg); }
+  .nav-links { display: flex; align-items: center; gap: 4px; }
+  .nav-links a { color: var(--fg-soft); text-decoration: none; font-size: .92rem; font-weight: 500; padding: 10px 12px; border-radius: 999px; transition: color .2s, background .2s; }
+  .nav-links a:hover, .nav-links a[aria-current="true"] { color: var(--fg); background: var(--surface-2); }
+  .nav-right { display: flex; align-items: center; gap: 8px; }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; font: 600 .875rem var(--body); transition: border-color .2s, transform .2s; }
+  .icon-btn:hover { border-color: var(--clay); }
+  .icon-btn svg { width: 18px; height: 18px; flex: none; }
+  .nav-cta { min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 999px; background: var(--fg); color: var(--bg); font-weight: 600; font-size: .9rem; text-decoration: none; white-space: nowrap; }
+  @media (max-width: 980px) { .nav-links { display: none; } }
+  @media (max-width: 520px) { .icon-btn .lbl { display: none; } .icon-btn { padding: 0; } .logo { font-size: 1.05rem; } }
+  @media (max-width: 400px) { .nav-cta { display: none; } }
+
+  /* ---------- wspólne ---------- */
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; font: 600 .78rem var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--clay); }
+  .eyebrow::before { content: ""; width: 22px; height: 2px; background: currentColor; border-radius: 2px; }
+  section.block { padding-block: 112px 16px; scroll-margin-top: 76px; }
+  .sec-head { display: flex; flex-direction: column; gap: 14px; margin-bottom: 48px; max-width: 740px; }
+  .sec-head h2 { font-size: clamp(2.1rem, 4.6vw, 3.6rem); }
+  .sec-head h2 em { color: var(--clay); font-weight: 500; }
+  .sec-head p { color: var(--fg-soft); font-size: 1.1rem; max-width: 60ch; }
+  .btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border-radius: 999px; padding: 0 26px; font: 600 1rem var(--body); cursor: pointer; text-decoration: none; border: 0; transition: transform .3s var(--ease), box-shadow .3s; }
+  .btn-main { background: var(--clay-fill); color: #fff; box-shadow: 0 10px 24px -12px var(--clay-fill); overflow: hidden; }
+  .btn-main::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%); transform: translateX(-100%); }
+  .btn-main:hover::after { transform: translateX(100%); transition: transform .8s var(--ease); }
+  .btn-main svg { width: 18px; height: 18px; transition: transform .25s var(--ease); }
+  .btn-main:hover svg { transform: translateY(3px); }
+  .btn-quiet { background: var(--surface-2); color: var(--fg); }
+  .cmd { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; max-width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 4px 4px 20px; font: 500 .95rem var(--mono); }
+  .cmd code, .codeline code { white-space: nowrap; overflow-x: auto; min-width: 0; }
+  .pr { color: var(--clay); user-select: none; }
+  .copy { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--fg); font: 600 .85rem var(--body); padding: 0 16px; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s; flex: none; }
+  .copy:hover { background: var(--clay-soft); }
+  .copy.ok { background: var(--sage); color: #fff; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; padding-block: 48px 88px; overflow: clip; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 56px; align-items: center; }
+  .hero h1 { font-size: clamp(2.6rem, 6.6vw, 5.4rem); letter-spacing: -.035em; margin-top: 20px; }
+  .hero h1 em { font-style: italic; color: var(--clay); font-weight: 500; }
+  .word { display: inline-block; }
+  .anim .word { animation: wordIn 1s var(--ease) both; animation-delay: calc(var(--i) * 65ms + 100ms); }
+  @keyframes wordIn { from { opacity: 0; transform: translateY(.45em) rotate(2deg); filter: blur(6px); } }
+  .lede { font-size: clamp(1.05rem, 1.6vw, 1.22rem); color: var(--fg-soft); max-width: 46ch; margin-top: 24px; }
+  .lede strong { color: var(--fg); font-weight: 600; }
+  .anim .fade-in { animation: fadeUp .9s var(--ease) both; animation-delay: var(--d, .5s); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; align-items: center; }
+  .facts { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 28px 0 0; padding: 0; list-style: none; font-size: .92rem; color: var(--fg-soft); }
+  .facts li { display: inline-flex; align-items: center; gap: 8px; }
+  .facts svg { width: 18px; height: 18px; color: var(--sage); flex: none; }
+  .rings { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+  .rings span { position: absolute; border-radius: 50%; border: 1px solid var(--line); }
+  .rings span:nth-child(1) { width: 680px; height: 680px; right: -220px; top: -140px; }
+  .rings span:nth-child(2) { width: 460px; height: 460px; right: -110px; top: -30px; }
+  .rings span:nth-child(3) { width: 280px; height: 280px; right: -20px; top: 60px; background: var(--clay-soft); border: 0; opacity: .7; }
+  .anim .rings span { animation: ringIn 1.6s var(--ease) both; }
+  .anim .rings span:nth-child(2) { animation-delay: .15s; } .anim .rings span:nth-child(3) { animation-delay: .3s; }
+  @keyframes ringIn { from { transform: scale(.6); opacity: 0; } }
+
+  /* karta z licznikiem */
+  .meter { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 28px; padding: clamp(22px, 3vw, 32px); box-shadow: 0 40px 80px -48px rgba(80, 40, 20, .5); transform-style: preserve-3d; transition: transform .6s var(--ease); min-width: 0; }
+  .anim .meter { animation: meterIn 1.3s var(--ease) .3s both; }
+  @keyframes meterIn { from { opacity: 0; transform: translateY(50px) rotate(3deg) scale(.95); } }
+  .meter-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .meter-label { font: 600 .75rem var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--fg-soft); }
+  .live { display: inline-flex; align-items: center; gap: 8px; font: 600 .75rem var(--body); color: var(--sage); }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: ping 1.8s infinite; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sage) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
+  .odo { display: flex; align-items: flex-end; margin-top: 14px; font: 600 clamp(2.3rem, 7vw, 4.4rem)/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow: hidden; }
+  .odo .col { display: inline-block; height: 1em; overflow: hidden; }
+  .odo .stack { display: flex; flex-direction: column; transition: transform 1.4s var(--ease); transition-delay: calc(var(--k) * 40ms); }
+  .odo .stack span { height: 1em; line-height: 1; }
+  .odo .sep { width: .28em; }
+  .odo-unit { font: 500 1rem var(--body); color: var(--fg-soft); margin-top: 8px; }
+  .spark { width: 100%; height: 86px; margin-top: 20px; display: block; overflow: visible; }
+  .spark .area { fill: var(--clay-soft); }
+  .spark .lnp { fill: none; stroke: var(--clay-fill); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .anim .spark .lnp { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 2.2s var(--ease) .8s forwards; }
+  .anim .spark .area { animation: fadeUp 1.2s var(--ease) 1.6s both; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .spark .dot { fill: var(--clay-fill); }
+  .spark .halo { fill: var(--clay-fill); opacity: .25; transform-box: fill-box; transform-origin: center; animation: halo 2s ease-out infinite; }
+  @keyframes halo { from { transform: scale(1); opacity: .35; } to { transform: scale(3.2); opacity: 0; } }
+  .spark-axis { display: flex; justify-content: space-between; font-size: .72rem; color: var(--fg-soft); margin-top: 6px; }
+  .meter-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
+  .meter-stats div { background: var(--bg); border-radius: 14px; padding: 12px; min-width: 0; }
+  .meter-stats b { display: block; font: 600 1.4rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+  .meter-stats span { font-size: .78rem; color: var(--fg-soft); }
+  .meter-note { margin-top: 14px; font-size: .78rem; color: var(--fg-soft); }
+
+  /* ---------- pasek ---------- */
+  .ticker { border-block: 1px solid var(--line); background: var(--surface); overflow: hidden; padding-block: 18px; }
+  .ticker-track { display: flex; gap: 40px; width: max-content; animation: marquee 44s linear infinite; font: 500 clamp(1.1rem, 2.2vw, 1.4rem) var(--display); white-space: nowrap; }
+  .ticker:hover .ticker-track { animation-play-state: paused; }
+  .ticker-track span { display: inline-flex; align-items: center; gap: 40px; }
+  .ticker-track span::after { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--clay-fill); transform: rotate(45deg); }
+  .ticker-track em { color: var(--clay); font-style: italic; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+
+  /* ---------- historia z telefonem ---------- */
+  .story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 56px; align-items: start; }
+  .chapters { margin: 0; padding: 0; list-style: none; }
+  .chapter { min-height: 64vh; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding-block: 24px; opacity: .38; transition: opacity .5s var(--ease); }
+  .chapter.active { opacity: 1; }
+  .chapter:first-child { min-height: 48vh; justify-content: flex-start; padding-top: 8px; }
+  .ch-num { font: 600 .8rem var(--mono); color: var(--clay); }
+  .chapter h3 { font-size: clamp(1.8rem, 3.2vw, 2.6rem); }
+  .chapter p { color: var(--fg-soft); font-size: 1.08rem; max-width: 46ch; }
+  .chapter .jump { align-self: flex-start; margin-top: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; min-height: 44px; padding: 0 16px; font: 600 .85rem var(--body); cursor: pointer; color: var(--fg); transition: border-color .2s; }
+  .chapter .jump:hover { border-color: var(--clay); }
+  .stick { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 96px); display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .phone { width: min(300px, 78vw); aspect-ratio: 9 / 18.5; border-radius: 44px; padding: 11px; background: #2b2420; box-shadow: 0 1px 0 rgba(255,255,255,.12) inset, 0 40px 80px -36px rgba(80, 40, 20, .55); }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 34px; overflow: hidden; background: var(--night); isolation: isolate; }
+  .notch { position: absolute; top: 10px; left: 50%; translate: -50% 0; width: 84px; height: 22px; border-radius: 20px; background: #000; z-index: 6; }
+  .segs { position: absolute; top: 42px; left: 16px; right: 16px; display: flex; gap: 4px; z-index: 5; }
+  .segs span { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.3); overflow: hidden; }
+  .segs i { display: block; height: 100%; width: 0; background: #fff; }
+  .demo-tag { position: absolute; top: 54px; left: 16px; z-index: 5; font: 600 .62rem var(--body); letter-spacing: .1em; text-transform: uppercase; color: #fff; opacity: .85; }
+  .ds { position: absolute; inset: 0; padding: 84px 22px 26px; display: flex; flex-direction: column; justify-content: center; color: #fff; visibility: hidden; clip-path: inset(100% 0 0 0); transition: clip-path .8s var(--ease), visibility 0s .8s; }
+  .ds.on { visibility: visible; clip-path: inset(0 0 0 0); transition: clip-path .8s var(--ease), visibility 0s; z-index: 2; }
+  .ds.leave { visibility: visible; z-index: 1; }
+  .ds.leave > * { transform: scale(.92); opacity: .3; filter: blur(4px); transition: .8s var(--ease); }
+  .ds .k { font: 500 .8rem var(--body); opacity: .92; margin-bottom: 10px; }
+  .ds .big { font: 600 3.7rem/0.92 var(--display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .ds .mid { font: 600 1.9rem/1.04 var(--display); letter-spacing: -.02em; }
+  .ds .s { font-size: .82rem; opacity: .95; margin-top: 12px; line-height: 1.5; }
+  .ds .ln { opacity: 0; transform: translateY(18px); }
+  .ds.on .ln { opacity: 1; transform: none; transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: calc(var(--n, 0) * 140ms + 250ms); }
+  .ds svg.ico { width: 40px; height: 40px; margin-bottom: 8px; }
+  .mini-hours { display: flex; align-items: flex-end; gap: 2px; height: 78px; margin-top: 16px; }
+  .mini-hours b { flex: 1; border-radius: 3px 3px 1px 1px; background: rgba(255,255,255,.35); height: 4%; transition: height .9s var(--ease); }
+  .mini-hours b.hi { background: #fff; }
+  .mini-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 16px; }
+  .mini-cal b { aspect-ratio: 1; border-radius: 4px; background: #fff; transform: scale(0); transition: transform .4s var(--ease); }
+  .ds.on .mini-cal b { transform: scale(1); }
+  .mini-rows { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; font-size: .82rem; }
+  .mini-rows div { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; }
+  .mini-rows em { grid-column: 1 / -1; height: 6px; border-radius: 6px; background: rgba(255,255,255,.22); overflow: hidden; }
+  .mini-rows em i { display: block; height: 100%; width: 0; background: #fff; border-radius: 6px; transition: width 1s var(--ease); }
+  .confetti { position: absolute; inset: 0; pointer-events: none; z-index: 4; width: 100%; height: 100%; }
+  .demo-ctrl { display: flex; gap: 8px; align-items: center; }
+  .demo-ctrl .icon-btn { width: 44px; padding: 0; }
+  .demo-ctrl .count { font: 500 .85rem var(--body); color: var(--fg-soft); min-width: 60px; text-align: center; font-variant-numeric: tabular-nums; }
+
+  /* ---------- schemat działania ---------- */
+  .flow { display: grid; grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr) 120px minmax(0, 1fr); align-items: center; }
+  .node { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; min-width: 0; transition: transform .5s var(--ease), border-color .3s; }
+  .node:hover { transform: translateY(-4px); border-color: var(--clay); }
+  .node svg { width: 34px; height: 34px; color: var(--clay); }
+  .node h3 { font-size: 1.35rem; margin-top: 14px; }
+  .node code { display: inline-block; margin-top: 6px; font: 500 .82rem var(--mono); color: var(--clay); overflow-wrap: anywhere; }
+  .node p { margin-top: 8px; color: var(--fg-soft); font-size: .95rem; }
+  .pipe { position: relative; height: 2px; margin-inline: 12px; background: repeating-linear-gradient(90deg, var(--line) 0 8px, transparent 8px 14px); }
+  .pipe i { position: absolute; top: 50%; left: 0; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--clay-fill); box-shadow: 0 0 0 4px var(--clay-soft); animation: travel 2.4s linear infinite; animation-delay: calc(var(--d) * -.8s); }
+  @keyframes travel { from { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { left: calc(100% - 10px); opacity: 0; } }
+  .flow-note { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 28px; color: var(--fg-soft); font-size: .95rem; text-align: center; }
+  .flow-note b { font: 600 1.15rem var(--display); color: var(--fg); }
+
+  /* ---------- galeria ---------- */
+  .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+  .gcard { position: relative; border-radius: var(--r); padding: 26px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; color: #fff; background: var(--g); isolation: isolate; transition: transform .5s var(--ease), box-shadow .5s var(--ease); }
+  .gcard:hover { box-shadow: 0 24px 40px -24px rgba(60, 30, 15, .6); }
+  .gcard::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(400px circle at var(--mx, 80%) var(--my, 0%), rgba(255,255,255,.2), transparent 50%); }
+  .gcard .art { height: 90px; margin-bottom: 22px; flex: none; }
+  .gcard .lab { font: 600 .72rem var(--body); letter-spacing: .1em; text-transform: uppercase; opacity: .9; margin-top: auto; }
+  .gcard h3 { font-size: 1.7rem; }
+  .gcard p { font-size: .9rem; line-height: 1.5; opacity: .95; }
+  .g1 { --g: linear-gradient(155deg, #a94e2c, #6f2f17); }
+  .g2 { --g: linear-gradient(155deg, #3d4a6b, #22283d); }
+  .g3 { --g: linear-gradient(155deg, #56643f, #323b24); }
+  .g4 { --g: linear-gradient(155deg, #8a5a2b, #54351a); }
+  .g5 { --g: linear-gradient(155deg, #6b3a4a, #3c1f29); }
+  .g6 { --g: linear-gradient(155deg, #4a4038, #2a241f); }
+  .art-num { font: 600 clamp(2.4rem, 9vw, 3.5rem)/1 var(--display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .art-bars { display: flex; align-items: flex-end; gap: 3px; height: 100%; }
+  .art-bars b { flex: 1; background: #fff; opacity: .35; border-radius: 3px; transform-origin: bottom; }
+  .art-bars b.hi { opacity: 1; }
+  .in .art-bars b { animation: grow .9s var(--ease) both; animation-delay: calc(var(--i) * 25ms); }
+  @keyframes grow { from { transform: scaleY(.05); } }
+  .art-cal { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .art-cal b { aspect-ratio: 1; border-radius: 4px; background: #fff; }
+  .in .art-cal b { animation: pop .5s var(--ease) both; animation-delay: calc(var(--i) * 30ms); }
+  @keyframes pop { from { transform: scale(0); } }
+  .art-split { display: flex; height: 46px; border-radius: 12px; overflow: hidden; font: 600 .9rem var(--body); }
+  .art-split div { display: flex; align-items: center; padding: 0 12px; white-space: nowrap; transition: flex-grow 1.2s var(--ease); }
+
+  /* ---------- tutorial ---------- */
+  .howto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .steps { position: relative; display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  .steps::before { content: ""; position: absolute; left: 43px; top: 30px; bottom: 30px; width: 2px; background: var(--line); }
+  .steps::after { content: ""; position: absolute; left: 43px; top: 30px; width: 2px; height: calc((100% - 60px) * var(--fill, 1)); background: var(--clay-fill); }
+  .step { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 22px 22px 22px 86px; min-width: 0; transition: border-color .3s; }
+  .step:hover { border-color: var(--clay); }
+  .step::before { counter-increment: step; content: counter(step); position: absolute; left: 22px; top: 22px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 600 1.25rem var(--display); color: #fff; background: var(--clay-fill); z-index: 1; box-shadow: 0 0 0 6px var(--surface); }
+  .step h3 { font-size: 1.35rem; margin-bottom: 6px; }
+  .step p { color: var(--fg-soft); font-size: .98rem; }
+  .step p strong { color: var(--fg); }
+  .inline-code { font: 500 .88em var(--mono); background: var(--surface-2); padding: 2px 7px; border-radius: 6px; color: var(--fg); overflow-wrap: anywhere; }
+  .codeline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 4px 4px 4px 14px; font: 500 .92rem var(--mono); min-width: 0; }
+  .codeline code { padding-block: 8px; }
+  .tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); margin-top: 14px; }
+  .tabs button { border: 0; background: none; color: var(--fg-soft); font: 600 .85rem var(--body); min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+  .tabpanel { margin-top: 12px; font-size: .98rem; color: var(--fg-soft); }
+  .tabpanel kbd { font: 600 .8rem var(--mono); background: var(--surface-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; color: var(--fg); }
+  .term { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 92px); margin: 0; background: var(--night); color: var(--night-fg); border-radius: var(--r); overflow: hidden; box-shadow: 0 30px 60px -36px rgba(60, 30, 15, .6); min-width: 0; }
+  .term-bar { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.1); font: 500 .75rem var(--mono); color: var(--night-soft); }
+  .term-bar i { width: 11px; height: 11px; border-radius: 50%; background: #5a4f46; }
+  .term-bar span { margin-left: 8px; }
+  .term pre { margin: 0; padding: 20px; font: 400 .88rem/1.8 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 290px; }
+  .t-p { color: #f0a483; } .t-d { color: var(--night-soft); } .t-y { color: #f3c98b; } .t-k { color: #fff; font-weight: 600; }
+  .caret { display: inline-block; width: 9px; height: 1.1em; vertical-align: -3px; background: var(--night-fg); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .term-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-top: 1px solid rgba(255,255,255,.1); font-size: .82rem; color: var(--night-soft); }
+  .term-foot button { min-height: 40px; border: 1px solid rgba(255,255,255,.25); background: none; color: var(--night-fg); border-radius: 999px; padding: 0 14px; font: 600 .8rem var(--body); cursor: pointer; }
+
+  /* ---------- prywatność, cookies, FAQ, prawne ---------- */
+  .privacy { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .pv { border-top: 2px solid var(--clay-fill); padding-top: 18px; }
+  .pv svg { width: 28px; height: 28px; color: var(--clay); margin-bottom: 10px; }
+  .pv h3 { font-size: 1.35rem; margin-bottom: 8px; }
+  .pv p { color: var(--fg-soft); font-size: .98rem; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: clamp(20px, 4vw, 36px); }
+  .panel > p { color: var(--fg-soft); max-width: 70ch; }
+  .panel > p + p { margin-top: 12px; }
+  .panel strong { color: var(--fg); }
+  .table-wrap { overflow-x: auto; margin-top: 24px; border: 1px solid var(--line); border-radius: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 560px; }
+  caption { text-align: left; padding: 14px 16px 0; font-weight: 600; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font: 600 .75rem var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--fg-soft); background: var(--surface-2); }
+  tr:last-child td { border-bottom: 0; }
+  .tag { display: inline-block; font: 600 .72rem var(--body); padding: 3px 9px; border-radius: 999px; background: var(--clay-soft); color: var(--fg); white-space: nowrap; }
+  .tag.zero { background: var(--surface-2); }
+  .row-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+  .faq { display: flex; flex-direction: column; gap: 10px; max-width: 840px; }
+  .faq details, .legal details { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 0 20px; transition: border-color .3s; }
+  .faq details[open], .legal details[open] { border-color: var(--clay); }
+  .faq summary, .legal summary { cursor: pointer; list-style: none; min-height: 60px; padding: 16px 0; font: 600 1.15rem var(--display); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .faq summary::-webkit-details-marker, .legal summary::-webkit-details-marker { display: none; }
+  .faq summary svg, .legal summary svg { width: 20px; height: 20px; color: var(--clay); flex: none; transition: transform .35s var(--ease); }
+  .faq details[open] summary svg, .legal details[open] summary svg { transform: rotate(45deg); }
+  .faq details p { color: var(--fg-soft); padding-bottom: 18px; }
+  .legal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .lg { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 24px; min-width: 0; }
+  .lg h3 { font-size: 1.2rem; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
+  .lg h3 svg { width: 22px; height: 22px; color: var(--clay); flex: none; }
+  .lg p, .lg li { color: var(--fg-soft); font-size: .95rem; }
+  .lg p + p { margin-top: 10px; }
+  .lg ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .legal { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .legal pre { margin: 0 0 20px; padding: 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; font: 400 .8rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg-soft); }
+  .updated { margin-top: 18px; font-size: .85rem; color: var(--fg-soft); }
+
+  /* ---------- finał, stopka ---------- */
+  .final { margin-block: 112px 40px; border-radius: 28px; padding: clamp(28px, 6vw, 72px); background: var(--night); color: var(--night-fg); position: relative; overflow: hidden; isolation: isolate; }
+  .final canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .final h2 { font-size: clamp(2.1rem, 5vw, 4rem); max-width: 15ch; }
+  .final h2 em { color: #f0a483; font-weight: 500; }
+  .final p { margin-top: 16px; font-size: 1.1rem; max-width: 46ch; color: var(--night-soft); }
+  .final .cmd { margin-top: 28px; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.2); color: var(--night-fg); }
+  .final .pr { color: #f0a483; }
+  .final .copy { background: rgba(255,255,255,.14); color: var(--night-fg); }
+  footer { padding-block: 28px 48px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; color: var(--fg-soft); font-size: .85rem; }
+  footer nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: flex-end; }
+  footer nav a { color: var(--fg-soft); }
+  footer nav a:hover { color: var(--fg); }
+  footer p + p { margin-top: 6px; }
+
+  .notice { position: fixed; z-index: 70; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); max-width: 560px; margin-inline: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: 0 20px 50px -20px rgba(40, 20, 10, .45); display: flex; flex-direction: column; gap: 12px; }
+  .anim .notice { animation: fadeUp .7s var(--ease) 1.4s both; }
+  .notice p { font-size: .92rem; color: var(--fg-soft); }
+  .notice p strong { color: var(--fg); }
+  .notice .btn { min-height: 44px; padding: 0 18px; font-size: .9rem; }
+
+  /* ---------- próbne uruchomienie (beta) ---------- */
+  .btn svg { width: 18px; height: 18px; flex: none; }
+  .beta { font: 700 .62rem var(--body); letter-spacing: .08em; text-transform: uppercase; background: rgba(255,255,255,.24); padding: 3px 7px; border-radius: 6px; }
+  .btn-quiet .beta, .trial-inline .beta { background: var(--clay-soft); color: var(--fg); }
+  .trial-inline { margin-top: 6px; align-self: flex-start; }
+  .trial { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(14, 11, 9, .95); color: #fff; }
+  .trial[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left, 0px)); }
+  .trial::backdrop { background: rgba(14, 11, 9, .7); }
+  body:has(.trial[open]) { overflow: hidden; }
+  .t-top, .t-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; max-width: 460px; }
+  .t-badge { display: inline-flex; align-items: center; gap: 8px; font: 600 .75rem var(--body); letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.85); }
+  .t-badge b { background: #c8613b; color: #fff; padding: 3px 8px; border-radius: 6px; }
+  .trial .icon-btn { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); color: #fff; }
+  .trial .icon-btn:hover { border-color: #f0a483; }
+  .t-ctrl { justify-content: center; }
+  .t-ctrl .icon-btn { width: 48px; padding: 0; }
+  .t-count { font: 500 .85rem var(--body); color: rgba(255,255,255,.75); min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+  .t-stage { position: relative; height: min(calc(100vh - 150px), 820px); height: min(calc(100dvh - 150px), 820px); aspect-ratio: 9 / 16; max-width: 100%; border-radius: 28px; overflow: hidden; isolation: isolate; background: #221d19; box-shadow: 0 40px 100px -30px rgba(200, 97, 59, .45); cursor: pointer; }
+  .trial[open] .t-stage { animation: stageIn .7s var(--ease) both; }
+  @keyframes stageIn { from { opacity: 0; transform: scale(.92) translateY(20px); } }
+  .t-segs { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; gap: 4px; z-index: 5; }
+  .t-segs span { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.3); overflow: hidden; }
+  .t-segs i { display: block; height: 100%; width: 0; background: #fff; }
+  .t-stage .ds { padding: 52px clamp(20px, 6%, 32px) 30px; }
+  .t-stage .ds .k { font-size: .95rem; }
+  .t-stage .ds .big { font-size: clamp(3rem, 10vh, 5.2rem); }
+  .t-stage .ds .mid { font-size: clamp(1.7rem, 4.6vh, 2.6rem); }
+  .t-stage .ds .s { font-size: clamp(.88rem, 1.9vh, 1.02rem); }
+  .t-stage .mini-hours { height: clamp(90px, 18vh, 150px); }
+  .t-stage .mini-rows { font-size: .92rem; gap: 11px; }
+  .t-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .t-tiles div { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 14px; }
+  .t-tiles b { display: block; font: 600 clamp(1.4rem, 4vh, 2rem)/1.05 var(--display); font-variant-numeric: tabular-nums; }
+  .t-tiles span { font-size: .8rem; opacity: .9; }
+  .t-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; align-items: end; height: clamp(110px, 20vh, 160px); margin-top: 16px; }
+  .t-week div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; }
+  .t-week i { width: 100%; border-radius: 8px; background: rgba(255,255,255,.3); height: 4%; transition: height 1s var(--ease); }
+  .t-week .top i { background: #fff; }
+  .t-week span { font-size: .72rem; opacity: .85; }
+  .t-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 16px; }
+  .t-cal .h { font-size: .62rem; text-align: center; opacity: .8; }
+  .t-cal b { aspect-ratio: 1; border-radius: 5px; background: #fff; transform: scale(0); transition: transform .4s var(--ease); }
+  .t-cal b.out { visibility: hidden; }
+  .ds.on .t-cal b { transform: scale(1); }
+  .t-split { display: flex; height: 58px; border-radius: 14px; overflow: hidden; margin-top: 18px; font: 600 .95rem var(--body); }
+  .t-split div { display: flex; align-items: center; padding: 0 14px; white-space: nowrap; overflow: hidden; flex: 1 1 0; transition: flex-grow 1.2s var(--ease); }
+  .t-card { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.2); border-radius: 22px; padding: 20px; }
+  .t-card .mid { margin: 4px 0 14px; }
+  .t-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .t-btn { min-height: 44px; border: 0; border-radius: 999px; padding: 0 18px; font: 600 .9rem var(--body); cursor: pointer; background: #fff; color: #221d19; }
+  .t-btn.ghost { background: rgba(255,255,255,.16); color: #fff; }
+  .t-hint { position: absolute; left: 0; right: 0; bottom: 16px; text-align: center; font-size: .78rem; opacity: .8; z-index: 3; pointer-events: none; animation: hintPulse 2s infinite; }
+  @keyframes hintPulse { 50% { opacity: .35; } }
+  .t-confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+  .t-help { font-size: .78rem; color: rgba(255,255,255,.7); text-align: center; max-width: 460px; }
+  @media (max-height: 640px) { .t-help { display: none; } }
+
+  /* --- żywe tła slajdów w pokazie --- */
+  .t-stage::after { content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: .1; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  .t-segs i { box-shadow: 0 0 10px rgba(255,255,255,.85); }
+  .t-stage .ds { background: var(--c); isolation: isolate; overflow: hidden; clip-path: circle(0% at var(--cx, 90%) var(--cy, 50%)); transition: clip-path .95s var(--ease), visibility 0s .95s, transform .95s var(--ease), filter .95s var(--ease); }
+  .t-stage .ds.on { clip-path: circle(150% at var(--cx, 90%) var(--cy, 50%)); transition: clip-path 1.05s var(--ease), visibility 0s; }
+  .t-stage .ds.leave { clip-path: circle(150% at var(--cx, 90%) var(--cy, 50%)); transform: scale(.9) rotate(-2deg); filter: brightness(.45) blur(3px); }
+  .t-stage .ds.leave > * { transform: none; opacity: 1; filter: none; }
+  .t-stage .ds::before { content: ""; position: absolute; inset: -35%; z-index: -2; background: radial-gradient(closest-side at 30% 30%, var(--a), transparent 72%), radial-gradient(closest-side at 72% 66%, var(--b), transparent 72%), radial-gradient(closest-side at 45% 88%, color-mix(in srgb, var(--hl) 50%, transparent), transparent 72%); filter: blur(26px); animation: mesh 16s ease-in-out infinite alternate; }
+  @keyframes mesh { 0% { transform: rotate(0) scale(1); } 50% { transform: rotate(24deg) scale(1.15) translate(4%, -3%); } 100% { transform: rotate(-14deg) scale(1.05) translate(-5%, 4%); } }
+  @keyframes tspin { to { transform: rotate(360deg); } }
+  .m { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+  .m-rays { inset: -60%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,.08) 0 6deg, transparent 6deg 18deg); animation: tspin 70s linear infinite; -webkit-mask: radial-gradient(closest-side, #000 15%, transparent 72%); mask: radial-gradient(closest-side, #000 15%, transparent 72%); }
+  .m-grid { background-image: radial-gradient(rgba(255,255,255,.2) 1px, transparent 1.5px); background-size: 22px 22px; animation: gridDrift 18s linear infinite; -webkit-mask: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent); mask: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent); }
+  @keyframes gridDrift { to { background-position: 22px 66px; } }
+  .m-stripes { background: repeating-linear-gradient(-35deg, rgba(255,255,255,.065) 0 14px, transparent 14px 36px); background-size: 220% 220%; animation: stripes 14s linear infinite; }
+  @keyframes stripes { to { background-position: 100% 100%; } }
+  .m-split { background: linear-gradient(115deg, rgba(200,97,59,.4) 0 50%, rgba(243,237,228,.1) 50% 100%); background-size: 160% 100%; animation: splitSlide 7s ease-in-out infinite alternate; }
+  @keyframes splitSlide { to { background-position: 100% 0; } }
+  .m-num { inset: auto -8% -3% auto; font: 600 clamp(8rem, 30vh, 15rem)/.8 var(--display); letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 1.5px rgba(255,255,255,.2); white-space: nowrap; overflow: visible; animation: numDrift 16s ease-in-out infinite alternate; }
+  @keyframes numDrift { to { transform: translate(-7%, -5%) rotate(-4deg); } }
+  .m-rain i { position: absolute; top: -8%; left: var(--x); width: 28px; height: 11px; border-radius: 4px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.07); animation: fall var(--s) linear var(--d) infinite; }
+  @keyframes fall { to { transform: translateY(125vh) rotate(var(--r)); } }
+  .m-embers i { position: absolute; bottom: -4%; left: var(--x); width: var(--z); height: var(--z); border-radius: 50%; background: var(--hl); box-shadow: 0 0 12px var(--hl); opacity: 0; animation: rise var(--s) ease-in var(--d) infinite; }
+  @keyframes rise { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .85; } 100% { transform: translate(var(--dx), -115vh); opacity: 0; } }
+  .m-clock svg { position: absolute; right: -28%; bottom: -18%; width: 100%; height: auto; opacity: .5; }
+  .m-clock .hand { transform-origin: 100px 100px; animation: tspin 10s linear infinite; }
+  .m-clock .hand2 { transform-origin: 100px 100px; animation: tspin 60s linear infinite; }
+  .m-orbit b { position: absolute; left: 76%; top: 72%; width: var(--r); aspect-ratio: 1; translate: -50% -50%; border: 1px dashed rgba(255,255,255,.22); border-radius: 50%; animation: tspin var(--t) linear infinite; }
+  .m-orbit b::after { content: ""; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--hl); box-shadow: 0 0 14px var(--hl); }
+  .m-rings b { position: absolute; left: 50%; top: 42%; width: 70%; aspect-ratio: 1; translate: -50% -50%; border: 1.5px solid rgba(255,255,255,.28); border-radius: 50%; opacity: 0; animation: ringOut 6s ease-out var(--d) infinite; }
+  @keyframes ringOut { from { transform: scale(.15); opacity: .9; } to { transform: scale(2.3); opacity: 0; } }
+
+  /* --- mocniejsze animacje tekstu w pokazie --- */
+  .t-stage .ds .ln { opacity: 0; transform: translateY(36px); filter: blur(8px); }
+  .t-stage .ds.on .ln { opacity: 1; transform: none; filter: none; transition: opacity .8s var(--ease), transform .9s var(--ease), filter .8s var(--ease); transition-delay: calc(var(--n, 0) * 150ms + 380ms); }
+  .t-stage .big { background: linear-gradient(100deg, #fff 42%, var(--hl) 50%, #fff 58%); background-size: 300% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .t-stage .ds.on .big { animation: slam 1.1s var(--ease) .3s both, sheen 4.5s linear 1.6s infinite; }
+  @keyframes slam { from { transform: scale(1.5) translateY(12px); filter: blur(14px); opacity: 0; } }
+  @keyframes sheen { from { background-position: 100% 0; } to { background-position: -60% 0; } }
+  .t-stage .tw { display: inline-block; }
+  .t-stage .ds.on .mid .tw { animation: wordIn .8s var(--ease) both; animation-delay: calc(var(--w) * 70ms + 450ms); }
+  .t-stage .mini-hours b, .t-stage .t-week i { transition: height 1.1s cubic-bezier(.34, 1.56, .64, 1); }
+  .t-stage .mini-rows em i { transition: width 1.2s cubic-bezier(.34, 1.3, .64, 1); }
+  .t-stage .t-tiles div { transform: translateY(20px) scale(.94); opacity: 0; }
+  .t-stage .ds.on .t-tiles div { transform: none; opacity: 1; transition: transform .8s cubic-bezier(.34, 1.4, .64, 1), opacity .6s; }
+  .t-stage .ds.on .t-tiles div:nth-child(2) { transition-delay: .65s; } .t-stage .ds.on .t-tiles div:nth-child(3) { transition-delay: .8s; } .t-stage .ds.on .t-tiles div:nth-child(4) { transition-delay: .95s; } .t-stage .ds.on .t-tiles div:nth-child(1) { transition-delay: .5s; }
+  .t-stage .t-card { box-shadow: 0 0 0 1px rgba(255,255,255,.08), 0 30px 60px -30px rgba(0,0,0,.6); }
+  .t-stage .ds.on .t-card { animation: cardIn 1.1s cubic-bezier(.34, 1.4, .64, 1) .25s both; }
+  @keyframes cardIn { from { transform: perspective(800px) rotateX(35deg) translateY(40px) scale(.9); opacity: 0; } }
+
+  .rv { transition: transform .9s var(--ease), opacity .9s var(--ease); }
+  .rv.pre { transform: translateY(36px); }
+
+  @media (max-width: 920px) {
+    .hero-grid, .howto { grid-template-columns: 1fr; }
+    .hero-grid { gap: 44px; }
+    .story { grid-template-columns: 1fr; gap: 28px; }
+    .stick { position: static; order: -1; }
+    .chapter, .chapter:first-child { min-height: 0; opacity: 1; padding-block: 18px; border-top: 1px solid var(--line); }
+    .flow { grid-template-columns: 1fr; }
+    .pipe { width: 2px; height: 56px; margin: 0 auto; background: repeating-linear-gradient(180deg, var(--line) 0 8px, transparent 8px 14px); }
+    .pipe i { left: 50%; margin: 0 0 0 -5px; top: 0; animation-name: travelV; }
+    @keyframes travelV { from { top: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { top: calc(100% - 10px); opacity: 0; } }
+    .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .term { position: static; }
+    .legal-grid { grid-template-columns: 1fr; }
+    footer { grid-template-columns: 1fr; }
+    footer nav ul { justify-content: flex-start; }
+    .rings span:nth-child(1) { width: 420px; height: 420px; right: -220px; }
+    .rings span:nth-child(2) { display: none; }
+  }
+  @media (max-width: 620px) {
+    .hero { padding-block: 28px 64px; }
+    .gallery, .privacy { grid-template-columns: 1fr; }
+    .step { padding: 74px 18px 20px; }
+    .step::before { top: 18px; left: 18px; }
+    .steps::before, .steps::after { display: none; }
+    section.block { padding-block: 84px 8px; }
+    .cmd { font-size: .85rem; padding-left: 16px; }
+    .cta-row .btn, .cta-row .cmd { width: 100%; }
+    .cta-row .cmd { justify-content: space-between; }
+    .meter-stats { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .meter-stats div { padding: 10px; }
+    .meter-stats b { font-size: 1.15rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  }
+  :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  :root[data-motion="off"] { scroll-behavior: auto; }
+  :root[data-motion="off"] .rv.pre { transform: none; }
+  @media (forced-colors: active) {
+    .btn, .copy, .icon-btn, .nav-cta, .tabs button, .step::before { border: 1px solid ButtonText; }
+    .progress, .steps::after, .pipe i { background: Highlight; }
+  }
+</style>
+</head>
+<body>
+
+<a class="skip" href="#main">Przejdź do treści</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="glow" id="glow" aria-hidden="true"></div>
+
+<div class="nav-band" id="navBand">
+  <div class="wrap">
+    <nav class="nav" aria-label="Główna">
+      <a class="logo" href="#top">
+        <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <rect class="c1" x="7" y="6" width="14" height="20" rx="3.5" fill="#e7b89c"/>
+          <rect class="c2" x="9" y="5" width="14" height="20" rx="3.5" fill="#d98a66"/>
+          <rect class="c3" x="11" y="4" width="14" height="20" rx="3.5" fill="#b4532f"/>
+          <path d="M15 10.5h6M15 14h4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        Claude Wrapped
+      </a>
+      <div class="nav-links">
+        <a href="#demo">Demo</a>
+        <a href="#dziala">Jak działa</a>
+        <a href="#prywatnosc">Prywatność</a>
+        <a href="#faq">Pytania</a>
+      </div>
+      <div class="nav-right">
+        <a class="icon-btn" href="index.html" hreflang="en" lang="en"><span aria-hidden="true">EN</span><span class="sr-only">English version</span></a>
+        <button class="icon-btn" id="motionBtn" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          <span class="lbl">Zatrzymaj animacje</span>
+        </button>
+        <a class="nav-cta" href="#jak">Jak włączyć</a>
+      </div>
+    </nav>
+  </div>
+</div>
+
+<main id="main" tabindex="-1">
+  <header class="hero" id="top">
+    <div class="rings" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow fade-in" style="--d:.05s">Nieoficjalne narzędzie · open source</p>
+        <h1 id="heroTitle">Twój czas z Claude, <em>opowiedziany w&nbsp;12&nbsp;slajdach.</em></h1>
+        <p class="lede fade-in" style="--d:.7s">Ile tokenów przeszło przez Twoje rozmowy, o której naprawdę kodujesz, których narzędzi Claude używa najczęściej i jak długo trwał Twój najdłuższy maraton. <strong>Jedna komenda, bez logowania, wszystko na Twoim komputerze.</strong></p>
+        <div class="cta-row fade-in" style="--d:.85s">
+          <button class="btn btn-main magnet" type="button" data-trial>Włącz próbne uruchomienie <span class="beta">beta</span></button>
+          <a class="btn btn-quiet" href="#jak">Jak włączyć u siebie
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+          </a>
+          <div class="cmd"><code><span class="pr" aria-hidden="true">&gt; </span>node wrapped.js</code><button class="copy" data-copy="node wrapped.js" type="button" aria-label="Kopiuj komendę node wrapped.js">Kopiuj</button></div>
+        </div>
+        <ul class="facts fade-in" style="--d:1s">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Liczone lokalnie</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Nic nie wychodzi do internetu</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Darmowe, licencja MIT</li>
+        </ul>
+      </div>
+
+      <div class="meter" id="meter" role="group" aria-labelledby="meterLabel">
+        <div class="meter-top">
+          <span class="meter-label" id="meterLabel">Tokeny w przykładowym podsumowaniu</span>
+          <span class="live"><i aria-hidden="true"></i>na żywo</span>
+        </div>
+        <div class="odo" id="odo" aria-hidden="true"></div>
+        <p class="sr-only">Przykładowy licznik pokazuje około 412 milionów tokenów.</p>
+        <p class="odo-unit">tokenów przeszło przez rozmowy</p>
+        <svg class="spark" id="spark" viewBox="0 0 300 86" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="spark-axis" aria-hidden="true"><span>1 lis</span><span>8 lis</span><span>15 lis</span><span>22 lis</span></div>
+        <div class="meter-stats">
+          <div><b>22</b><span>rozmowy</span></div>
+          <div><b>14 dni</b><span>najdłuższa seria</span></div>
+          <div><b>0:00</b><span>godzina szczytu</span></div>
+        </div>
+        <p class="meter-note">Dane przykładowe. Twoje liczby zobaczysz po uruchomieniu narzędzia.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
+
+  <div class="wrap">
+    <section class="block" id="demo" aria-labelledby="demo-h">
+      <div class="sec-head rv">
+        <p class="eyebrow">Demo</p>
+        <h2 id="demo-h">Przewijaj, a slajdy <em>zmieniają się same.</em></h2>
+        <p>Tak wygląda Twoje podsumowanie. Na komputerze telefon przełącza slajdy razem z przewijaniem, na telefonie odtwarza je sam. Pauza i strzałki działają też z klawiatury.</p>
+        <button class="btn btn-quiet trial-inline" type="button" data-trial>Zobacz wszystkie 12 slajdów na pełnym ekranie <span class="beta">beta</span></button>
+      </div>
+      <div class="story">
+        <ol class="chapters" id="chapters">
+          <li class="chapter" data-slide="0"><span class="ch-num">01 / 05</span><h3>Jedna wielka liczba na start</h3><p>Ile tokenów przeszło przez wszystkie Twoje rozmowy i ile z nich Claude napisał sam, przeliczone na powieści, żeby dało się to sobie wyobrazić.</p><button class="jump" type="button">Pokaż ten slajd</button></li>
+          <li class="chapter" data-slide="1"><span class="ch-num">02 / 05</span><h3>Pora, w której naprawdę kodujesz</h3><p>Wykres 24 godzin i Twój typ: ranny ptaszek, popołudniowy builder, wieczorny hacker albo nocny marek.</p><button class="jump" type="button">Pokaż ten slajd</button></li>
+          <li class="chapter" data-slide="2"><span class="ch-num">03 / 05</span><h3>Seria dni bez przerwy</h3><p>Najdłuższa seria z rzędu i kalendarz, w którym każdy dzień jest tym jaśniejszy, im więcej się działo.</p><button class="jump" type="button">Pokaż ten slajd</button></li>
+          <li class="chapter" data-slide="3"><span class="ch-num">04 / 05</span><h3>Ulubione narzędzia Claude</h3><p>Terminal, edycja plików, połączenia MCP z innymi programami. Ranking tego, po co Claude sięgał najczęściej.</p><button class="jump" type="button">Pokaż ten slajd</button></li>
+          <li class="chapter" data-slide="4"><span class="ch-num">05 / 05</span><h3>Karta do pochwalenia się</h3><p>Ostatni slajd zbiera wszystko w jedną kartę zrobioną pod zrzut ekranu. Wyślij znajomym i porównajcie wyniki.</p><button class="jump" type="button">Pokaż ten slajd</button></li>
+        </ol>
+        <div class="stick">
+          <div class="phone">
+            <section class="screen" id="screen" aria-roledescription="karuzela" aria-label="Demo slajdów na przykładowych danych">
+              <div class="notch" aria-hidden="true"></div>
+              <div class="segs" id="segs" aria-hidden="true"></div>
+              <div class="demo-tag" aria-hidden="true">Przykładowe dane</div>
+              <div id="slides" aria-live="off"></div>
+              <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+            </section>
+          </div>
+          <div class="demo-ctrl">
+            <button class="icon-btn" id="prevBtn" type="button" aria-label="Poprzedni slajd" aria-controls="slides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+            <button class="icon-btn" id="playBtn" type="button" aria-label="Zatrzymaj pokaz slajdów" aria-controls="slides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" id="playIco"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+            <button class="icon-btn" id="nextBtn" type="button" aria-label="Następny slajd" aria-controls="slides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            <span class="count" id="count" aria-hidden="true">1 / 5</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="dziala" aria-labelledby="dz-h">
+      <div class="sec-head rv">
+        <p class="eyebrow">Jak to działa</p>
+        <h2 id="dz-h">Od plików na dysku do slajdów <em>w trzy sekundy.</em></h2>
+        <p>Claude Code i tak zapisuje każdą rozmowę na Twoim komputerze. Narzędzie tylko je czyta, liczy i składa w stronę. Niczego nie zmienia i niczego nie wysyła.</p>
+      </div>
+      <div class="flow rv">
+        <div class="node">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <h3>Twój dysk</h3><code>~/.claude/projects</code>
+          <p>Pliki z każdą rozmową: godzina, model, liczba tokenów, użyte narzędzia.</p>
+        </div>
+        <div class="pipe" aria-hidden="true"><i style="--d:0"></i><i style="--d:1"></i><i style="--d:2"></i></div>
+        <div class="node">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12"/></svg>
+          <h3>Skrypt</h3><code>wrapped.js</code>
+          <p>Liczy tokeny, godziny, serie dni, narzędzia i najdłuższe rozmowy.</p>
+        </div>
+        <div class="pipe" aria-hidden="true"><i style="--d:0"></i><i style="--d:1"></i><i style="--d:2"></i></div>
+        <div class="node">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M10 7h4"/></svg>
+          <h3>Twoje slajdy</h3><code>claude-wrapped.html</code>
+          <p>Zwykły plik HTML, który sam otwiera się w przeglądarce. Działa bez internetu.</p>
+        </div>
+      </div>
+      <p class="flow-note rv"><b>0 bajtów</b> wysłanych do internetu</p>
+    </section>
+
+    <section class="block" id="co" aria-labelledby="co-h">
+      <div class="sec-head rv">
+        <p class="eyebrow">Co zobaczysz</p>
+        <h2 id="co-h">Dwanaście slajdów, <em>każdy o czymś innym.</em></h2>
+        <p>Każdy slajd ma własny kolor, rosnące wykresy i liczniki, które nabijają się na Twoich oczach. Oto sześć z nich.</p>
+      </div>
+      <ul class="gallery">
+        <li class="gcard g1 rv"><div class="art" aria-hidden="true"><div class="art-num"><span data-count="412">412</span> mln</div></div><p class="lab">Slajd 2</p><h3>Tokeny</h3><p>Ile przeszło przez rozmowy i ile Claude napisał sam, przeliczone na powieści.</p></li>
+        <li class="gcard g2 rv"><div class="art" aria-hidden="true"><div class="art-bars" id="artBars"></div></div><p class="lab">Slajd 4</p><h3>Pora dnia</h3><p>Wykres godzin i Twój typ: ranny ptaszek, popołudniowy builder albo nocny marek.</p></li>
+        <li class="gcard g3 rv"><div class="art" aria-hidden="true"><div class="art-cal" id="artCal"></div></div><p class="lab">Slajd 6</p><h3>Seria dni</h3><p>Najdłuższa seria i kalendarz, w którym dzień jest tym jaśniejszy, im więcej się działo.</p></li>
+        <li class="gcard g4 rv"><div class="art" aria-hidden="true"><div class="art-num">Bash <span data-count="385">385</span>×</div></div><p class="lab">Slajd 7</p><h3>Ulubione narzędzia</h3><p>Po co Claude sięgał najczęściej: terminal, edycja plików, połączenia MCP.</p></li>
+        <li class="gcard g5 rv"><div class="art" aria-hidden="true"><div class="art-num">13,4 h</div></div><p class="lab">Slajd 9</p><h3>Najdłuższy maraton</h3><p>Najdłuższa rozmowa: tytuł, liczba wiadomości i godziny faktycznej pracy.</p></li>
+        <li class="gcard g6 rv"><div class="art" aria-hidden="true"><div class="art-split" id="split"><div style="flex-grow:1;background:#c8613b;color:#fff">Claude 22</div><div style="flex-grow:1;background:#f3ede4;color:#1f1a16">Codex 6</div></div></div><p class="lab">Slajd 11</p><h3>Claude kontra Codex</h3><p>Jeśli używasz też Codexa, zobaczysz, kto dostał więcej Twoich rozmów.</p></li>
+      </ul>
+    </section>
+
+    <section class="block" id="jak" aria-labelledby="jak-h">
+      <div class="sec-head rv">
+        <p class="eyebrow">Jak to włączyć</p>
+        <h2 id="jak-h">Trzy kroki, <em>mniej niż minuta.</em></h2>
+        <p>Potrzebujesz komputera, na którym używasz Claude Code, i programu Node.js. Jeśli Claude Code u Ciebie działa, Node.js zwykle już jest zainstalowany.</p>
+      </div>
+      <div class="howto">
+        <ol class="steps" id="steps">
+          <li class="step rv">
+            <h3>Sprawdź Node.js</h3>
+            <p>Wpisz w terminalu poniższą komendę. Jeśli zobaczysz numer wersji <strong>18 lub wyższy</strong>, przejdź dalej. Jeśli nie, pobierz wersję LTS ze strony <a href="https://nodejs.org" target="_blank" rel="noopener">nodejs.org<span class="sr-only"> (otwiera się w nowej karcie)</span></a>.</p>
+            <div class="codeline"><code><span class="pr" aria-hidden="true">&gt; </span>node -v</code><button class="copy" data-copy="node -v" type="button" aria-label="Kopiuj komendę node -v">Kopiuj</button></div>
+          </li>
+          <li class="step rv">
+            <h3>Pobierz projekt i otwórz w nim terminal</h3>
+            <p>Pobierz projekt z <a href="https://github.com/Raxu14/claude-wrapped" target="_blank" rel="noopener">GitHuba<span class="sr-only"> (otwiera się w nowej karcie)</span></a>: zielony przycisk <strong>Code</strong>, potem <strong>Download ZIP</strong>, i rozpakuj go. Możesz też sklonować repozytorium. W środku są pliki <code class="inline-code">wrapped.js</code> i <code class="inline-code">template.html</code>.</p>
+            <div class="codeline"><code><span class="pr" aria-hidden="true">&gt; </span>git clone https://github.com/Raxu14/claude-wrapped</code><button class="copy" data-copy="git clone https://github.com/Raxu14/claude-wrapped" type="button" aria-label="Kopiuj komendę git clone">Kopiuj</button></div>
+            <div class="tabs" role="tablist" aria-label="Wybierz system operacyjny">
+              <button role="tab" id="tab-win" aria-controls="panel-os" aria-selected="true" tabindex="0" data-os="win" type="button">Windows</button>
+              <button role="tab" id="tab-mac" aria-controls="panel-os" aria-selected="false" tabindex="-1" data-os="mac" type="button">macOS</button>
+              <button role="tab" id="tab-lin" aria-controls="panel-os" aria-selected="false" tabindex="-1" data-os="lin" type="button">Linux</button>
+            </div>
+            <p class="tabpanel" id="panel-os" role="tabpanel" aria-labelledby="tab-win" tabindex="0"></p>
+          </li>
+          <li class="step rv">
+            <h3>Uruchom i oglądaj</h3>
+            <p>Skrypt sam znajdzie Twoje rozmowy, policzy statystyki i <strong>otworzy slajdy w przeglądarce</strong>. Uruchom go ponownie, kiedy chcesz odświeżyć liczby. Slajdy są w języku Twojego systemu, a flaga <code class="inline-code">--lang=en</code> to zmienia.</p>
+            <div class="codeline"><code><span class="pr" aria-hidden="true">&gt; </span>node wrapped.js</code><button class="copy" data-copy="node wrapped.js" type="button" aria-label="Kopiuj komendę node wrapped.js">Kopiuj</button></div>
+          </li>
+        </ol>
+        <figure class="term rv">
+          <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>terminal · claude-wrapped</span></div>
+          <pre id="termOut" aria-hidden="true"></pre>
+          <figcaption class="sr-only">Przykładowy wynik w terminalu: po wpisaniu node wrapped.js skrypt czyta 22 pliki w 2,4 sekundy, znajduje 6 sesji Codexa, zapisuje plik claude-wrapped.html, podaje 412 milionów tokenów w 22 sesjach z 23 dni i otwiera wynik w przeglądarce.</figcaption>
+          <div class="term-foot"><span>Przykładowy wynik</span><button type="button" id="replay">Odtwórz ponownie</button></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="block" id="prywatnosc" aria-labelledby="pv-h">
+      <div class="sec-head rv">
+        <p class="eyebrow">Prywatność</p>
+        <h2 id="pv-h">Twoje rozmowy <em>zostają u Ciebie.</em></h2>
+      </div>
+      <div class="privacy">
+        <div class="pv rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><h3>Bez logowania</h3><p>Nie podajesz hasła, e-maila ani nazwy konta. Narzędzie czyta pliki, które Claude Code i tak zapisuje na Twoim dysku.</p></div>
+        <div class="pv rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A9 9 0 0 1 21 12a9 9 0 0 1-2.2 3.6M6.3 6.3A9 9 0 0 0 3 12a9 9 0 0 0 13.7 5.7"/></svg><h3>Bez wysyłania</h3><p>Wszystko liczy się lokalnie. Autor narzędzia nie dostaje żadnych Twoich danych.</p></div>
+        <div class="pv rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/></svg><h3>Bez treści rozmów</h3><p>Plik z wynikami zawiera tylko liczby i tytuły rozmów. Treść wiadomości do niego nie trafia.</p></div>
+      </div>
+    </section>
+
+    <section class="block" id="cookies" aria-labelledby="ck-h">
+      <div class="sec-head rv">
+        <p class="eyebrow">Pliki cookies</p>
+        <h2 id="ck-h">Co zapisuje <em>ta strona.</em></h2>
+      </div>
+      <div class="panel rv">
+        <p><strong>Ta strona nie używa plików cookies</strong>, analityki, reklam ani narzędzi śledzących. Poniżej jest pełna lista tego, co dzieje się w Twojej przeglądarce, gdy ją otwierasz.</p>
+        <div class="table-wrap" role="region" aria-labelledby="tbl-cap" tabindex="0">
+          <table>
+            <caption id="tbl-cap">Pamięć przeglądarki i połączenia zewnętrzne</caption>
+            <thead><tr><th scope="col">Nazwa</th><th scope="col">Rodzaj</th><th scope="col">Po co</th><th scope="col">Jak długo</th></tr></thead>
+            <tbody>
+              <tr><td>Pliki cookies</td><td><span class="tag zero">Brak</span></td><td>Strona nie tworzy żadnych plików cookies.</td><td>Nie dotyczy</td></tr>
+              <tr><td><code class="inline-code">cw-notice</code></td><td><span class="tag">Pamięć lokalna</span></td><td>Zapamiętuje, że komunikat o prywatności został zamknięty. Niezbędne do działania strony, nie zawiera danych osobowych.</td><td>Do wyczyszczenia danych witryny</td></tr>
+              <tr><td>Google Fonts</td><td><span class="tag">Połączenie zewnętrzne</span></td><td>Pobranie krojów pisma z <code class="inline-code">fonts.googleapis.com</code> i <code class="inline-code">fonts.gstatic.com</code>. Google otrzymuje przy tym Twój adres IP. Nie zapisuje cookies.</td><td>Jednorazowo przy wczytaniu</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:20px">Serwis, na którym strona jest hostowana (na przykład claude.ai albo GitHub Pages), może używać własnych plików cookies i logów niezależnie od tej strony, zgodnie ze swoją polityką prywatności. Narzędzie Claude Wrapped uruchamiane na Twoim komputerze nie zapisuje żadnych cookies.</p>
+        <div class="row-btns"><button class="btn btn-quiet" type="button" id="resetNotice">Wyczyść zapisany wybór i pokaż komunikat</button></div>
+      </div>
+    </section>
+
+    <section class="block" id="faq" aria-labelledby="faq-h">
+      <div class="sec-head rv">
+        <p class="eyebrow">Pytania</p>
+        <h2 id="faq-h">Zanim <em>zapytasz.</em></h2>
+      </div>
+      <div class="faq">
+        <details class="rv"><summary>Skąd narzędzie bierze dane?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Claude Code zapisuje każdą rozmowę w folderze <code class="inline-code">.claude/projects</code> w Twoim katalogu domowym, razem z liczbą tokenów, modelem i godziną. Codex trzyma swoje w <code class="inline-code">.codex/sessions</code>. Narzędzie tylko je czyta i niczego nie zmienia.</p></details>
+        <details class="rv"><summary>Czy to działa z claude.ai w przeglądarce?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Na razie nie. Rozmowy z claude.ai nie są zapisywane na dysku. Można je pobrać przez eksport danych w ustawieniach, ale taki eksport nie zawiera liczby tokenów.</p></details>
+        <details class="rv"><summary>Dlaczego przy Codexie nie widać tokenów?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Codex pakuje logi w formacie zstd, który Node.js umie rozpakować dopiero od wersji 22.15. Na starszej wersji zobaczysz liczbę sesji i ich tytuły, a po aktualizacji dojdą tokeny.</p></details>
+        <details class="rv"><summary>Czy kwota w dolarach to mój rachunek?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Nie. To przybliżony szacunek według publicznego cennika API i może różnić się od faktycznych opłat. Nie traktuj go jako podstawy do rozliczeń. Przy subskrypcji płacisz stałą kwotę.</p></details>
+        <details class="rv"><summary>Czy strona jest dostępna dla czytników ekranu?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Tak. Demo ma przyciski pauzy i przewijania oraz opisy dla czytników ekranu, wszystko działa z klawiatury, a animacje możesz zatrzymać przyciskiem u góry. Strona respektuje też systemowe ustawienie ograniczenia ruchu.</p></details>
+        <details class="rv"><summary>Jak pochwalić się wynikiem?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Ostatni slajd to karta podsumowania zrobiona pod zrzut ekranu. Na Windowsie naciśnij <code class="inline-code">Win + Shift + S</code>, na macOS <code class="inline-code">Cmd + Shift + 4</code>.</p></details>
+        <details class="rv"><summary>W jakim języku są slajdy?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary><p>Slajdy same dopasowują się do języka systemu. Wbudowane są angielski, polski, niemiecki, hiszpański, francuski i portugalski, a w każdym innym języku liczby i daty i tak mają lokalny format. Język zmienisz flagą <code class="inline-code">--lang=de</code> albo listą w prawym górnym rogu slajdów.</p></details>
+      </div>
+    </section>
+
+    <section class="block" id="prawne" aria-labelledby="lg-h">
+      <div class="sec-head rv">
+        <p class="eyebrow">Informacje prawne</p>
+        <h2 id="lg-h">Zasady korzystania <em>i zastrzeżenia.</em></h2>
+        <p>Korzystając z tej strony lub z narzędzia Claude Wrapped, akceptujesz poniższe zasady. Jeśli się z nimi nie zgadzasz, nie korzystaj z narzędzia.</p>
+      </div>
+      <div class="legal-grid">
+        <div class="lg rv">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>Brak gwarancji</h3>
+          <p>Narzędzie i strona są udostępniane bezpłatnie, <strong>w stanie, w jakim są</strong> („as is”), bez jakichkolwiek gwarancji, wyraźnych ani dorozumianych, w tym gwarancji przydatności do określonego celu, poprawności, kompletności i nieprzerwanego działania.</p>
+          <p>Korzystasz z nich na własną odpowiedzialność.</p>
+        </div>
+        <div class="lg rv">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Ograniczenie odpowiedzialności</h3>
+          <p>W najszerszym zakresie dozwolonym przez obowiązujące prawo autor nie ponosi odpowiedzialności za jakiekolwiek szkody, w tym utratę danych, zysków lub czasu, wynikające z korzystania z narzędzia, strony lub informacji na nich zawartych albo z braku możliwości korzystania z nich.</p>
+          <p>Nic w tych zasadach nie wyłącza odpowiedzialności, której zgodnie z prawem wyłączyć nie można, na przykład za szkodę wyrządzoną umyślnie, ani nie ogranicza praw przysługujących konsumentom z mocy przepisów.</p>
+        </div>
+        <div class="lg rv">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>Dokładność statystyk</h3>
+          <p>Wszystkie liczby są <strong>szacunkowe</strong> i wyliczane z lokalnych plików, których format może się zmienić bez uprzedzenia. Mogą być niepełne lub błędne. Kwoty w dolarach są orientacyjne, nie są fakturą, ofertą ani poradą finansową i nie mogą być podstawą rozliczeń.</p>
+          <p>Liczby pokazane na tej stronie są przykładowe.</p>
+        </div>
+        <div class="lg rv">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.8-2.5 2-2.5 4M12 17h.01"/></svg>Znaki towarowe i brak powiązań</h3>
+          <p>Claude Wrapped to <strong>nieoficjalny projekt fanowski</strong>. Nie jest tworzony, sponsorowany, zatwierdzony ani w żaden sposób powiązany z Anthropic PBC ani z OpenAI.</p>
+          <ul>
+            <li>Claude i Anthropic są znakami towarowymi Anthropic PBC.</li>
+            <li>Codex i OpenAI są znakami towarowymi OpenAI.</li>
+            <li>Node.js jest znakiem towarowym OpenJS Foundation.</li>
+          </ul>
+          <p>Nazwy te są użyte wyłącznie w celu opisania, z jakimi programami narzędzie współpracuje.</p>
+        </div>
+        <div class="lg rv">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 20V9"/></svg>Dane i Twoje pliki</h3>
+          <p>Narzędzie działa wyłącznie na Twoim komputerze i tylko odczytuje pliki. Autor nie zbiera, nie otrzymuje i nie przetwarza Twoich danych osobowych ani treści rozmów. Wygenerowany plik HTML przechowujesz i udostępniasz na własną odpowiedzialność.</p>
+          <p>Zanim pokażesz komuś wynik, sprawdź, czy tytuły rozmów nie zawierają informacji, których nie chcesz ujawniać.</p>
+        </div>
+        <div class="lg rv">
+          <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Linki zewnętrzne i zmiany</h3>
+          <p>Strona zawiera linki do serwisów zewnętrznych, na przykład nodejs.org i github.com. Autor nie odpowiada za ich treść ani działanie.</p>
+          <p>Narzędzie, strona i te zasady mogą się zmieniać bez wcześniejszego powiadomienia. Obowiązuje wersja opublikowana na tej stronie. W razie rozbieżności między wersjami językowymi rozstrzyga wersja angielska.</p>
+        </div>
+      </div>
+      <div class="legal">
+        <details class="rv"><summary>Pełny tekst licencji MIT<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+<pre lang="en">MIT License
+
+Copyright (c) 2026 Claude Wrapped contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+        </details>
+      </div>
+      <p class="updated">Ostatnia aktualizacja zasad: 26 listopada 2026.</p>
+    </section>
+
+    <section class="final rv" aria-labelledby="fin-h">
+      <canvas id="embers" aria-hidden="true"></canvas>
+      <h2 id="fin-h">Sprawdź, jakim <em>jesteś twórcą.</em></h2>
+      <p>Trzy sekundy liczenia, dwanaście slajdów i jedna karta do pokazania znajomym.</p>
+      <div class="row-btns"><button class="btn btn-main" type="button" data-trial>Włącz próbne uruchomienie <span class="beta">beta</span></button></div>
+      <div class="cmd"><code><span class="pr" aria-hidden="true">&gt; </span>node wrapped.js</code><button class="copy" data-copy="node wrapped.js" type="button" aria-label="Kopiuj komendę node wrapped.js">Kopiuj</button></div>
+    </section>
+
+    <footer>
+      <div>
+        <p>© 2026 Claude Wrapped. Nieoficjalny projekt fanowski, niezwiązany z Anthropic PBC. Claude jest znakiem towarowym Anthropic PBC.</p>
+        <p>Udostępniane bez gwarancji. Liczby na tej stronie są przykładowe.</p>
+      </div>
+      <nav aria-label="Stopka">
+        <ul>
+          <li><a href="https://github.com/Raxu14/claude-wrapped">GitHub</a></li>
+          <li><a href="#prawne">Informacje prawne</a></li>
+
+          <li><a href="#prywatnosc">Prywatność</a></li>
+          <li><a href="#cookies">Pliki cookies</a></li>
+          <li><a href="#prawne">Licencja MIT</a></li>
+        </ul>
+      </nav>
+    </footer>
+  </div>
+</main>
+
+<dialog class="trial" id="trial" aria-labelledby="trialTitle">
+  <div class="t-top">
+    <span class="t-badge"><b>Beta</b><span id="trialTitle">Próbne uruchomienie, dane przykładowe</span></span>
+    <button class="icon-btn" type="button" id="tClose" aria-label="Zamknij próbne uruchomienie">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <section class="t-stage" id="tStage" aria-roledescription="karuzela" aria-label="Claude Wrapped, 12 slajdów">
+    <div class="t-segs" id="tSegs" aria-hidden="true"></div>
+    <div id="tSlides" aria-live="off"></div>
+    <canvas class="t-confetti" id="tConfetti" aria-hidden="true"></canvas>
+  </section>
+  <div class="t-ctrl">
+    <button class="icon-btn" id="tPrev" type="button" aria-label="Poprzedni slajd" aria-controls="tSlides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+    <button class="icon-btn" id="tPlay" type="button" aria-label="Zatrzymaj pokaz slajdów" aria-controls="tSlides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" id="tPlayIco"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+    <button class="icon-btn" id="tNext" type="button" aria-label="Następny slajd" aria-controls="tSlides"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    <span class="t-count" id="tCount" aria-hidden="true">1 / 12</span>
+  </div>
+  <p class="t-help">Dotknij prawej lub lewej strony slajdu albo użyj strzałek. Spacja to pauza, Esc zamyka.</p>
+</dialog>
+
+<aside class="notice" id="notice" aria-labelledby="notice-h" hidden>
+  <p id="notice-h"><strong>Ta strona nie używa plików cookies.</strong> Kroje pisma pobieramy z Google Fonts, a zamknięcie tego komunikatu zapamiętujemy lokalnie w Twojej przeglądarce.</p>
+  <div class="row-btns" style="margin-top:0">
+    <button class="btn btn-main" type="button" id="noticeOk">Rozumiem</button>
+    <a class="btn btn-quiet" href="#cookies" id="noticeMore">Szczegóły</a>
+  </div>
+</aside>
+
+<div class="sr-only" aria-live="polite" id="status"></div>
+
+<script>
+(() => {
+  document.documentElement.lang = 'pl';
+  const root = document.documentElement;
+  const sysReduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop = matchMedia('(min-width: 921px)');
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+  let motionOff = sysReduce.matches;
+  let playing = true;
+  const $ = (id) => document.getElementById(id);
+  const status = $('status');
+  const say = (t) => { status.textContent = ''; setTimeout(() => (status.textContent = t), 40); };
+  const nf = (n) => Number(n).toLocaleString('pl-PL');
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+
+  /* ---------- słowa nagłówka ---------- */
+  let wi = 0;
+  const splitWords = (node) => {
+    [...node.childNodes].forEach((n) => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+          const s = document.createElement('span'); s.className = 'word'; s.style.setProperty('--i', wi++); s.textContent = part; frag.appendChild(s);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1) splitWords(n);
+    });
+  };
+  splitWords($('heroTitle'));
+  if (!motionOff) root.classList.add('anim');
+
+  /* ---------- drogomierz ---------- */
+  const odo = $('odo');
+  let odoVal = 412006913;
+  function renderOdo(v, instant) {
+    const str = nf(v).replace(/\s/g, ' ');
+    if (odo.dataset.len !== String(str.length)) {
+      odo.dataset.len = str.length;
+      let k = 0;
+      odo.innerHTML = [...str].map((ch) => /\d/.test(ch)
+        ? `<span class="col"><span class="stack" style="--k:${k++}">${'0123456789'.split('').map((d) => `<span>${d}</span>`).join('')}</span></span>`
+        : '<span class="sep"></span>').join('');
+    }
+    const stacks = odo.querySelectorAll('.stack');
+    const digits = str.replace(/\D/g, '');
+    stacks.forEach((s, i) => {
+      if (instant) { s.style.transition = 'none'; }
+      s.style.transform = `translateY(${-(+digits[i])}em)`;
+      if (instant) { void s.offsetHeight; s.style.transition = ''; }
+    });
+  }
+  renderOdo(0, true);
+  if (motionOff) renderOdo(odoVal, true);
+  else setTimeout(() => renderOdo(odoVal), 700);
+  setInterval(() => {
+    if (motionOff || document.hidden) return;
+    odoVal += 2000 + Math.floor(Math.random() * 38000);
+    renderOdo(odoVal);
+  }, 2600);
+
+  /* ---------- wykres w karcie ---------- */
+  const days = [3, 5, 4, 9, 7, 12, 22, 14, 10, 16, 19, 11, 8, 13, 18, 24, 15, 9, 14, 20, 17, 26, 21, 30];
+  const W = 300, H = 86, mx = Math.max(...days);
+  const pts = days.map((v, i) => [i / (days.length - 1) * W, H - 6 - v / mx * (H - 16)]);
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], cx = (x0 + x1) / 2;
+    d += ` C${cx},${y0} ${cx},${y1} ${x1},${y1}`;
+  }
+  const last = pts[pts.length - 1];
+  $('spark').innerHTML = `<path class="area" d="${d} L${W},${H} L0,${H} Z"/><path class="lnp" pathLength="1" d="${d}"/><circle class="halo" cx="${last[0]}" cy="${last[1]}" r="4"/><circle class="dot" cx="${last[0]}" cy="${last[1]}" r="4"/>`;
+
+  /* ---------- przełącznik animacji ---------- */
+  const motionBtn = $('motionBtn');
+  function applyMotion() {
+    root.dataset.motion = motionOff ? 'off' : 'on';
+    motionBtn.setAttribute('aria-pressed', String(motionOff));
+    const label = motionOff ? 'Włącz animacje' : 'Zatrzymaj animacje';
+    motionBtn.querySelector('.lbl').textContent = label;
+    motionBtn.setAttribute('aria-label', label);
+    if (motionOff) { document.querySelectorAll('.rv.pre').forEach((el) => el.classList.remove('pre')); renderOdo(odoVal, true); }
+    setPlaying(!motionOff && playing);
+  }
+  motionBtn.addEventListener('click', () => { motionOff = !motionOff; if (!motionOff) playing = true; applyMotion(); say(motionOff ? 'Animacje zatrzymane' : 'Animacje włączone'); });
+
+  /* ---------- kopiowanie ---------- */
+  document.querySelectorAll('[data-copy]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const txt = b.dataset.copy;
+      const ok = () => { b.textContent = 'Skopiowane'; b.classList.add('ok'); say('Skopiowano: ' + txt); setTimeout(() => { b.textContent = 'Kopiuj'; b.classList.remove('ok'); }, 1800); };
+      const fallback = () => {
+        const code = b.parentElement.querySelector('code');
+        const r = document.createRange(); r.selectNodeContents(code);
+        const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+        b.textContent = 'Zaznaczone'; say('Komenda zaznaczona. Naciśnij Ctrl+C, aby skopiować.');
+      };
+      try { navigator.clipboard.writeText(txt).then(ok, fallback); } catch { fallback(); }
+    });
+  });
+
+  /* ---------- zakładki systemu ---------- */
+  const OS = {
+    win: 'Otwórz folder w Eksploratorze plików, kliknij pasek adresu u góry, wpisz <kbd>cmd</kbd> i naciśnij <kbd>Enter</kbd>. Terminal otworzy się od razu w tym folderze.',
+    mac: 'W Finderze kliknij folder prawym przyciskiem i wybierz <strong>Usługi, Nowy terminal w folderze</strong>. Możesz też wpisać w Terminalu <kbd>cd</kbd>, spację i przeciągnąć folder do okna.',
+    lin: 'Kliknij prawym przyciskiem wewnątrz folderu i wybierz <strong>Otwórz w terminalu</strong> albo wpisz <kbd>cd ~/Pobrane/claude-wrapped</kbd>.',
+  };
+  const panel = $('panel-os');
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const pick = (t, focus) => {
+    tabs.forEach((x) => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; });
+    panel.innerHTML = OS[t.dataset.os]; panel.setAttribute('aria-labelledby', t.id);
+    if (focus) t.focus();
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => pick(t));
+    t.addEventListener('keydown', (e) => {
+      const map = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
+      if (e.key in map) { e.preventDefault(); pick(tabs[(map[e.key] + tabs.length) % tabs.length], true); }
+    });
+  });
+  const ua = navigator.userAgent;
+  pick(tabs[/Mac/.test(ua) ? 1 : /Linux/.test(ua) && !/Android/.test(ua) ? 2 : 0]);
+
+  /* ---------- pasek z liczbami ---------- */
+  const items = ['412 mln <em>tokenów</em>', 'nocny <em>marek</em>', '14 dni <em>z rzędu</em>', 'Bash <em>385×</em>', '31 <em>powieści tekstu</em>', 'szczyt <em>o północy</em>', '13,4 h <em>maratonu</em>', 'Claude 22, <em>Codex 6</em>', '15 197 <em>linijek kodu</em>', 'ulubiony dzień: <em>sobota</em>'];
+  $('ticker').innerHTML = [...items, ...items].map((t) => `<span>${t}</span>`).join('');
+
+  /* ---------- grafiki w kartach ---------- */
+  const hrs = [9, 7, 3, 1, 1, 0, 0, 0, 0, 0, 1, 2, 3, 4, 6, 7, 5, 4, 6, 7, 8, 9, 8, 10];
+  $('artBars').innerHTML = hrs.map((v, i) => `<b class="${v === 10 ? 'hi' : ''}" style="height:${8 + v * 9}%;--i:${i}"></b>`).join('');
+  const cal = [0, .3, .6, 1, .8, .4, 0, .2, .9, .7, .5, .3, 1, .6, .8, 0, .4, .9, .2, .7];
+  $('artCal').innerHTML = cal.map((v, i) => `<b style="opacity:${v ? .25 + v * .75 : .12};--i:${i}"></b>`).join('');
+
+  /* ---------- demo w telefonie ---------- */
+  const moon = '<svg class="ico ln" style="--n:0" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+  const calCells = Array.from({ length: 21 }, (_, i) => { const v = [0,.4,.7,1,.9,.6,.3,.8,1,.9,.7,1,.8,.6,.9,1,.5,.2,0,.4,.6][i]; return `<b style="opacity:${v ? .25 + v * .75 : .12};transition-delay:${400 + i * 35}ms"></b>`; }).join('');
+  const DEMO = [
+    { label: 'Tokeny: 412 milionów, z czego 3,7 miliona Claude napisał sam, około 31 powieści.',
+      bg: 'radial-gradient(120% 80% at 0 0,#c8613b,transparent 62%),radial-gradient(120% 80% at 100% 100%,#6f2f17,transparent 60%),#3a1c10',
+      html: `<p class="k ln" style="--n:0">Przez Twoje rozmowy przeszło</p><p class="big ln" style="--n:1"><span data-count="412">412</span> mln</p><p class="mid ln" style="--n:1">tokenów</p><p class="s ln" style="--n:2">Z tego 3,7 mln Claude napisał sam. To około 31 powieści.</p>` },
+    { label: 'Pora dnia: nocny marek, najwięcej aktywności około północy.',
+      bg: 'radial-gradient(120% 80% at 100% 0,#4a5a84,transparent 60%),radial-gradient(120% 80% at 0 100%,#2a2440,transparent 60%),#161a2a',
+      html: `${moon}<p class="k ln" style="--n:0">Twoja pora na kodowanie</p><p class="mid ln" style="--n:1">Nocny marek</p><p class="s ln" style="--n:2">Najwięcej działo się około północy.</p><div class="mini-hours ln" style="--n:3">${hrs.map((v) => `<b class="${v === 10 ? 'hi' : ''}" data-h="${8 + v * 9}"></b>`).join('')}</div>` },
+    { label: 'Najdłuższa seria: 14 dni z rzędu.',
+      bg: 'radial-gradient(120% 80% at 0 0,#6c7d4c,transparent 60%),radial-gradient(120% 80% at 100% 100%,#323b24,transparent 60%),#1b2013',
+      html: `<p class="k ln" style="--n:0">Najdłuższa seria</p><p class="big ln" style="--n:1"><span data-count="14">14</span></p><p class="mid ln" style="--n:1">dni z rzędu</p><div class="mini-cal">${calCells}</div>` },
+    { label: 'Ulubione narzędzia: Roblox Studio 3026 razy, Bash 385 razy, Write 124 razy.',
+      bg: 'radial-gradient(120% 80% at 100% 0,#a8743c,transparent 60%),radial-gradient(120% 80% at 0 100%,#54351a,transparent 60%),#2a1b0e',
+      html: `<p class="k ln" style="--n:0">Ulubione narzędzia Claude</p><p class="mid ln" style="--n:1">Roblox Studio na pierwszym miejscu</p><div class="mini-rows ln" style="--n:2">
+        <div><span>Roblox Studio</span><span>3026×</span><em><i data-w="100"></i></em></div>
+        <div><span>Bash</span><span>385×</span><em><i data-w="34"></i></em></div>
+        <div><span>Write</span><span>124×</span><em><i data-w="18"></i></em></div></div>` },
+    { label: 'Podsumowanie: nocny marek, 412 milionów tokenów, 22 rozmowy, 14 dni z rzędu, 26 godzin pracy.', confetti: true,
+      bg: 'radial-gradient(120% 80% at 0 0,#c8613b,transparent 55%),radial-gradient(120% 80% at 100% 100%,#a8743c,transparent 55%),#2b1610',
+      html: `<p class="k ln" style="--n:0">Twoje podsumowanie</p><p class="mid ln" style="--n:1">Nocny marek</p><p class="s ln" style="--n:2">412 mln tokenów · 22 rozmowy · 14 dni z rzędu · 26 h pracy</p><p class="s ln" style="--n:3;opacity:.8">Zrób zrzut ekranu i pochwal się.</p>` },
+  ];
+  const slidesEl = $('slides'), segs = $('segs'), countEl = $('count'), screen = $('screen');
+  const slides = DEMO.map((dd, i) => {
+    const el = document.createElement('div');
+    el.className = 'ds'; el.style.background = dd.bg; el.innerHTML = dd.html;
+    el.setAttribute('role', 'group'); el.setAttribute('aria-roledescription', 'slajd');
+    el.setAttribute('aria-label', `${i + 1} z ${DEMO.length}`);
+    [...el.children].forEach((c) => c.setAttribute('aria-hidden', 'true'));
+    el.insertAdjacentHTML('afterbegin', `<span class="sr-only">${dd.label}</span>`);
+    slidesEl.appendChild(el);
+    segs.insertAdjacentHTML('beforeend', '<span><i></i></span>');
+    return el;
+  });
+  const segBars = [...segs.querySelectorAll('i')];
+  const DUR = 4200;
+  let cur = -1, t0 = 0, elapsed = 0, hoverHold = false, scrollDriven = false;
+
+  function countUp(n, dur) {
+    const target = +n.dataset.count;
+    if (motionOff) { n.textContent = nf(target); return; }
+    const s = performance.now() + 200;
+    const step = (now) => {
+      const p = Math.min(1, Math.max(0, (now - s) / dur));
+      n.textContent = nf(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function enter(el, dd) {
+    el.querySelectorAll('[data-count]').forEach((n) => countUp(n, 1100));
+    el.querySelectorAll('[data-h]').forEach((b) => { b.style.height = '4%'; setTimeout(() => (b.style.height = b.dataset.h + '%'), 500); });
+    el.querySelectorAll('[data-w]').forEach((b) => { b.style.width = '0'; setTimeout(() => (b.style.width = b.dataset.w + '%'), 650); });
+    if (dd.confetti && !motionOff) setTimeout(burst, 500);
+  }
+  const chapters = [...document.querySelectorAll('.chapter')];
+  function show(i) {
+    i = (i + slides.length) % slides.length;
+    if (i === cur) return;
+    const prev = slides[cur];
+    cur = i;
+    slides.forEach((s) => s.classList.remove('leave'));
+    if (prev) { prev.classList.add('leave'); setTimeout(() => prev.classList.remove('leave'), 850); }
+    slides.forEach((s, j) => { s.classList.toggle('on', j === cur); s.toggleAttribute('inert', j !== cur); });
+    segBars.forEach((b, j) => (b.style.width = j < cur ? '100%' : '0'));
+    chapters.forEach((c, j) => c.classList.toggle('active', j === cur));
+    countEl.textContent = `${cur + 1} / ${slides.length}`;
+    t0 = performance.now(); elapsed = 0;
+    enter(slides[cur], DEMO[cur]);
+  }
+  const playBtn = $('playBtn'), playIco = $('playIco');
+  function setPlaying(v) {
+    playing = v;
+    if (v) t0 = performance.now() - elapsed;
+    playBtn.setAttribute('aria-label', v ? 'Zatrzymaj pokaz slajdów' : 'Wznów pokaz slajdów');
+    playIco.innerHTML = v ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>' : '<path d="M7 5l12 7-12 7z" fill="currentColor" stroke="none"/>';
+    slidesEl.setAttribute('aria-live', v ? 'off' : 'polite');
+  }
+  function loop(now) {
+    if (playing && !hoverHold && !scrollDriven && !motionOff && !document.hidden) {
+      elapsed = now - t0;
+      const p = Math.min(1, elapsed / DUR);
+      segBars[cur].style.width = p * 100 + '%';
+      if (p >= 1) show(cur + 1);
+    } else t0 = now - elapsed;
+    requestAnimationFrame(loop);
+  }
+  $('prevBtn').addEventListener('click', () => { setPlaying(false); show(cur - 1); });
+  $('nextBtn').addEventListener('click', () => { setPlaying(false); show(cur + 1); });
+  playBtn.addEventListener('click', () => { if (motionOff && !playing) { motionOff = false; applyMotion(); } setPlaying(!playing); });
+  screen.addEventListener('pointerenter', () => (hoverHold = true));
+  screen.addEventListener('pointerleave', () => (hoverHold = false));
+  screen.addEventListener('focusin', () => (hoverHold = true));
+  screen.addEventListener('focusout', () => (hoverHold = false));
+  chapters.forEach((c) => c.querySelector('.jump').addEventListener('click', () => {
+    setPlaying(false); show(+c.dataset.slide);
+    if (!desktop.matches) screen.scrollIntoView({ behavior: motionOff ? 'auto' : 'smooth', block: 'center' });
+    say(`Pokazano slajd ${+c.dataset.slide + 1} z ${slides.length}`);
+  }));
+
+  /* ---------- konfetti ---------- */
+  const cv = $('confetti'), cx = cv.getContext('2d');
+  let raf = 0;
+  function burst() {
+    const r = screen.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    cv.width = r.width * dpr; cv.height = r.height * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cols = ['#c8613b', '#f0a483', '#f3c98b', '#a9b98a', '#f6efe5'];
+    const parts = Array.from({ length: 80 }, () => ({ x: r.width / 2 + (Math.random() - .5) * 40, y: r.height * .5, vx: (Math.random() - .5) * 8, vy: -Math.random() * 8 - 3, s: 4 + Math.random() * 5, a: Math.random() * 6.3, va: (Math.random() - .5) * .3, c: cols[(Math.random() * cols.length) | 0], life: 0 }));
+    cancelAnimationFrame(raf);
+    const tick = () => {
+      cx.clearRect(0, 0, r.width, r.height);
+      let alive = 0;
+      for (const p of parts) {
+        p.vy += .2; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; p.life++;
+        if (p.y < r.height + 20 && p.life < 150) alive++;
+        cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.globalAlpha = Math.max(0, 1 - p.life / 150); cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore();
+      }
+      if (alive && !motionOff) raf = requestAnimationFrame(tick); else cx.clearRect(0, 0, r.width, r.height);
+    };
+    tick();
+  }
+
+  /* ---------- żarzące się iskry w finale ---------- */
+  const em = $('embers'), ex = em.getContext('2d');
+  let embers = [], emOn = false;
+  function sizeEmbers() {
+    const r = em.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    em.width = r.width * dpr; em.height = r.height * dpr; ex.setTransform(dpr, 0, 0, dpr, 0, 0);
+    embers = Array.from({ length: Math.round(r.width / 14) }, () => ({ x: Math.random() * r.width, y: Math.random() * r.height, r: .8 + Math.random() * 2.2, v: .2 + Math.random() * .6, ph: Math.random() * 6.3 }));
+  }
+  function drawEmbers(t) {
+    const r = em.getBoundingClientRect();
+    ex.clearRect(0, 0, r.width, r.height);
+    for (const p of embers) {
+      if (!motionOff) { p.y -= p.v; p.x += Math.sin(t / 900 + p.ph) * .3; if (p.y < -5) { p.y = r.height + 5; p.x = Math.random() * r.width; } }
+      const a = .25 + .35 * (Math.sin(t / 500 + p.ph) + 1) / 2;
+      ex.beginPath(); ex.arc(p.x, p.y, p.r, 0, 6.29); ex.fillStyle = `rgba(240,164,131,${a})`; ex.fill();
+    }
+    if (emOn) requestAnimationFrame(drawEmbers);
+  }
+
+  /* ---------- terminal ---------- */
+  const out = $('termOut');
+  const LINES = [
+    { s: '<span class="t-d">Czytam logi Claude Code...</span> 22 plików, 2,4 s', d: 900 },
+    { s: '<span class="t-d">Codex:</span> 6 sesji', d: 350 },
+    { s: '<span class="t-y">Gotowe:</span> claude-wrapped.html', d: 450 },
+    { s: '   <span class="t-k">412 000 000</span> tokenów, 22 sesji, 23 dni', d: 250 },
+    { s: '<span class="t-d">   Otwieram w przeglądarce...</span>', d: 500 },
+  ];
+  const CMD = 'node wrapped.js', prompt = '<span class="t-p">&gt;</span> ';
+  const finalText = prompt + CMD + '\n' + LINES.map((l) => l.s).join('\n') + '\n' + prompt + '<span class="caret"></span>';
+  out.innerHTML = finalText;
+  let run = 0;
+  async function play() {
+    const id = ++run;
+    if (motionOff) { out.innerHTML = finalText; return; }
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    let html = prompt;
+    out.innerHTML = html + '<span class="caret"></span>';
+    await wait(450);
+    for (const ch of CMD) { if (id !== run) return; html += ch; out.innerHTML = html + '<span class="caret"></span>'; await wait(50 + Math.random() * 60); }
+    html += '\n';
+    for (const l of LINES) { await wait(l.d); if (id !== run) return; html += l.s + '\n'; out.innerHTML = html + '<span class="caret"></span>'; }
+    out.innerHTML = html + prompt + '<span class="caret"></span>';
+  }
+  $('replay').addEventListener('click', play);
+
+  /* ---------- obserwatory ---------- */
+  const sp = $('split');
+  const growSplit = () => { sp.children[0].style.flexGrow = 3.6; sp.children[1].style.flexGrow = 1; };
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { play(); o.disconnect(); } }, { threshold: .5 }).observe(document.querySelector('.term'));
+
+    const vh = innerHeight;
+    const rvs = [...document.querySelectorAll('.rv')];
+    if (!motionOff) rvs.forEach((el) => { if (el.getBoundingClientRect().top > vh) el.classList.add('pre'); });
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.remove('pre');
+      if (e.target.classList.contains('gcard')) {
+        e.target.classList.add('in');
+        e.target.querySelectorAll('[data-count]').forEach((n) => countUp(n, 1300));
+        if (e.target.contains(sp)) growSplit();
+      }
+      io.unobserve(e.target);
+    }), { rootMargin: '0px 0px -8% 0px' });
+    rvs.forEach((el) => io.observe(el));
+
+    // przewijana historia: tylko na szerokim ekranie
+    const chIO = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting && desktop.matches) show(+e.target.dataset.slide);
+    }), { rootMargin: '-45% 0px -45% 0px' });
+    chapters.forEach((c) => chIO.observe(c));
+    const storyIO = new IntersectionObserver((es) => { scrollDriven = es[0].isIntersecting && desktop.matches; }, { rootMargin: '-30% 0px -30% 0px' });
+    storyIO.observe($('chapters'));
+
+    const finIO = new IntersectionObserver((es) => {
+      const on = es[0].isIntersecting;
+      if (on && !emOn) { emOn = true; sizeEmbers(); requestAnimationFrame(drawEmbers); }
+      if (!on) emOn = false;
+    });
+    finIO.observe(document.querySelector('.final'));
+  } else { growSplit(); sizeEmbers(); drawEmbers(0); }
+  if (motionOff) growSplit();
+
+  /* ---------- przewijanie: pasek, menu, linia kroków ---------- */
+  const prog = $('progress'), navBand = $('navBand'), steps = $('steps');
+  const navLinks = [...document.querySelectorAll('.nav-links a')];
+  const sections = navLinks.map((a) => document.querySelector(a.getAttribute('href')));
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      prog.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+      navBand.classList.toggle('scrolled', scrollY > 8);
+      const r = steps.getBoundingClientRect();
+      const f = Math.min(1, Math.max(0, (innerHeight * .6 - r.top) / r.height));
+      steps.style.setProperty('--fill', motionOff ? 1 : f.toFixed(3));
+      let curSec = -1;
+      sections.forEach((s, i) => { if (s && s.getBoundingClientRect().top < innerHeight * .4) curSec = i; });
+      navLinks.forEach((a, i) => (i === curSec ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+      ticking = false;
+    });
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', () => { if (emOn) sizeEmbers(); onScroll(); });
+  onScroll();
+
+  /* ---------- efekty kursora (tylko mysz) ---------- */
+  if (finePointer.matches) {
+    const glow = $('glow');
+    addEventListener('pointermove', (e) => {
+      if (motionOff) { glow.classList.remove('on'); return; }
+      glow.classList.add('on');
+      glow.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+    }, { passive: true });
+    document.addEventListener('pointerleave', () => glow.classList.remove('on'));
+
+    document.querySelectorAll('.gcard').forEach((c) => {
+      c.addEventListener('pointermove', (e) => {
+        const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+        c.style.setProperty('--mx', `${x}px`); c.style.setProperty('--my', `${y}px`);
+        if (!motionOff) c.style.transform = `perspective(900px) rotateY(${(x / r.width - .5) * 8}deg) rotateX(${-(y / r.height - .5) * 8}deg) translateY(-4px)`;
+      });
+      c.addEventListener('pointerleave', () => (c.style.transform = ''));
+    });
+
+    const meter = $('meter');
+    meter.addEventListener('pointermove', (e) => {
+      if (motionOff) return;
+      const r = meter.getBoundingClientRect();
+      meter.style.transform = `perspective(1100px) rotateY(${((e.clientX - r.left) / r.width - .5) * 6}deg) rotateX(${-((e.clientY - r.top) / r.height - .5) * 6}deg)`;
+    });
+    meter.addEventListener('pointerleave', () => (meter.style.transform = ''));
+
+    document.querySelectorAll('.magnet').forEach((b) => {
+      b.addEventListener('pointermove', (e) => {
+        if (motionOff) return;
+        const r = b.getBoundingClientRect();
+        b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .15}px, ${(e.clientY - r.top - r.height / 2) * .25}px)`;
+      });
+      b.addEventListener('pointerleave', () => (b.style.transform = ''));
+    });
+  }
+
+  /* ---------- komunikat o prywatności ---------- */
+  const notice = $('notice');
+  if (store.get('cw-notice') !== '1') notice.hidden = false;
+  const closeNotice = () => { store.set('cw-notice', '1'); notice.hidden = true; };
+  $('noticeOk').addEventListener('click', () => { closeNotice(); say('Komunikat zamknięty'); $('main').focus({ preventScroll: true }); });
+  $('noticeMore').addEventListener('click', () => { notice.hidden = true; });
+  $('resetNotice').addEventListener('click', () => { store.del('cw-notice'); notice.hidden = false; say('Zapisany wybór wyczyszczony. Komunikat jest widoczny na dole strony.'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !notice.hidden) closeNotice(); });
+
+  /* ---------- próbne uruchomienie: pełne 12 slajdów ---------- */
+  const trial = $('trial'), tStage = $('tStage'), tSlidesEl = $('tSlides'), tSegsEl = $('tSegs'), tCount = $('tCount');
+  const tPlayBtn = $('tPlay'), tPlayIco = $('tPlayIco');
+  const BG = [
+    ['#c8613b', '#6f2f17', '#3a1c10'], ['#4a5a84', '#2a2440', '#161a2a'], ['#6c7d4c', '#323b24', '#1b2013'],
+    ['#a8743c', '#54351a', '#2a1b0e'], ['#8a4a5c', '#3c1f29', '#24121a'], ['#5d6f8a', '#27324a', '#141a26'],
+  ];
+  const tbg = (i) => { const [a, b, c] = BG[i % BG.length]; return `radial-gradient(120% 80% at 0 0,${a},transparent 62%),radial-gradient(120% 80% at 100% 100%,${b},transparent 60%),${c}`; };
+  const L = (n, html, cls = 's', extra = '') => `<p class="${cls} ln" style="--n:${n}${extra}">${html}</p>`;
+  const rows = (list, max) => `<div class="mini-rows ln" style="--n:2">${list.map(([nm, v, txt]) => `<div><span>${nm}</span><span>${txt || nf(v) + '×'}</span><em><i data-w="${(v / max * 100).toFixed(1)}"></i></em></div>`).join('')}</div>`;
+  const week = [30, 14, 146, 195, 97, 226, 190], wmax = Math.max(...week);
+  const novDays = [0,.4,.7,1,.9,.6,.3,.8,1,.9,.7,1,.8,.6,.9,1,.5,.2,0,.4,.6,.8,.3,0,.7,.9,0,0,0,0];
+  let calHtml = ['Pn','Wt','Śr','Cz','Pt','So','Nd'].map((d) => `<span class="h">${d}</span>`).join('') + '<b class="out"></b>'.repeat(6);
+  novDays.forEach((v, i) => { calHtml += `<b style="opacity:${v ? .25 + v * .75 : .1};transition-delay:${300 + i * 25}ms"></b>`; });
+  const TS = [
+    { label: 'Wstęp. Twój czas z Claude. 22 rozmowy i 278 wiadomości.',
+      html: L(0, 'Claude Wrapped · listopad 2026', 'k') + L(1, 'Twój czas<br>z Claude', 'big', ';font-size:clamp(2.6rem,8vh,4.2rem)') + L(2, 'Przeszukaliśmy 22 rozmowy i 278 wiadomości. Zobaczmy, co razem zbudowaliście.') + '<p class="t-hint" aria-hidden="true">Dotknij prawej strony, aby przejść dalej</p>' },
+    { label: '412 milionów tokenów, z czego 3,7 miliona Claude napisał sam, około 31 powieści.',
+      html: L(0, 'Przez Twoje rozmowy przeszło', 'k') + L(1, '<span data-count="412">412</span> mln', 'big') + L(1, 'tokenów', 'mid') + L(2, 'Z tego <b>3,7 mln</b> Claude napisał sam. To mniej więcej 31 powieści tekstu i kodu.') + L(3, 'Reszta to kontekst, który Claude czyta za każdym razem: pliki, historia rozmowy, narzędzia.', 's', ';opacity:.75') },
+    { label: '22 rozmowy, 278 wiadomości, 26 godzin aktywnej pracy, 4036 akcji Claude i 15197 linijek kodu.',
+      html: L(0, 'Liczby, które mówią same za siebie', 'k') + L(1, 'Bez żartów.', 'mid') +
+        `<div class="t-tiles ln" style="--n:2"><div><b data-count="22">22</b><span>rozmowy</span></div><div><b data-count="278">278</b><span>wiadomości</span></div><div><b>26 h</b><span>aktywnej pracy</span></div><div><b data-count="4036">4 036</b><span>akcji Claude</span></div></div>` +
+        L(3, 'I <b>15 197</b> linijek kodu dopisanych do plików.') },
+    { label: 'Pora dnia: nocny marek. Najwięcej aktywności około północy.',
+      html: moon + L(0, 'Twoja pora na kodowanie', 'k') + L(1, 'Nocny marek', 'mid') + L(2, 'Kiedy inni śpią, Ty dopiero się rozkręcasz. Najwięcej działo się około <b>0:00</b>.') +
+        `<div class="mini-hours ln" style="--n:3">${hrs.map((v) => `<b class="${v === 10 ? 'hi' : ''}" data-h="${8 + v * 9}"></b>`).join('')}</div>` },
+    { label: 'Ulubiony dzień tygodnia: sobota. Rekordowy dzień 7 listopada, 224 miliony tokenów.',
+      html: L(0, 'Ulubiony dzień tygodnia', 'k') + L(1, 'Sobota', 'big', ';font-size:clamp(2.6rem,8vh,4.4rem)') +
+        `<div class="t-week ln" style="--n:2">${week.map((v, i) => `<div class="${v === wmax ? 'top' : ''}"><i data-h="${Math.max(4, v / wmax * 100).toFixed(0)}"></i><span>${['Pn','Wt','Śr','Cz','Pt','So','Nd'][i]}</span></div>`).join('')}</div>` +
+        L(3, 'Rekordowy dzień to <b>7 listopada</b>: 224 mln tokenów i 38 wiadomości. Co tam się działo?') },
+    { label: 'Najdłuższa seria: 14 dni z rzędu. Łącznie 23 aktywne dni.',
+      html: L(0, 'Najdłuższa seria', 'k') + L(1, '<span data-count="14">14</span> <span style="font-size:.4em">dni z rzędu</span>', 'big') + L(2, 'Łącznie <b>23 dni</b> z Claude. Im jaśniejszy kwadrat, tym więcej się działo.') + `<div class="t-cal">${calHtml}</div>` },
+    { label: 'Ulubione narzędzia Claude: Roblox Studio 3026 razy, Bash 385, PowerShell 142, Write 124, Blender 100.',
+      html: L(0, 'Ulubione narzędzia Claude', 'k') + L(1, 'Roblox Studio na pierwszym miejscu', 'mid') + rows([['Roblox Studio', 3026], ['Bash', 385], ['PowerShell', 142], ['Write', 124], ['Blender', 100]], 3026) },
+    { label: 'Największe rozmowy: System UI do gry 584 miliony tokenów, Połączenie z Roblox Studio 150 milionów, Model w Blenderze 55 milionów, Strona projektu 31 milionów.',
+      html: L(0, 'Twoje największe projekty', 'k') + L(1, 'Top rozmowy', 'mid') + rows([['System UI do gry', 584, '584 mln'], ['Połączenie z Roblox Studio', 150, '150 mln'], ['Model w Blenderze', 55, '55 mln'], ['Strona projektu', 31, '31 mln']], 584) },
+    { label: 'Najdłuższy maraton: 13,4 godziny w rozmowie System UI do gry, 143 wiadomości.',
+      html: L(0, 'Najdłuższy maraton', 'k') + L(1, '13,4 <span style="font-size:.45em">h</span>', 'big') + L(2, '„System UI do gry”', 'mid') + L(3, '143 wiadomości i 584 mln tokenów w jednej rozmowie. Rozpoczęta 7 listopada.') },
+    { label: 'Szacunkowy koszt według cennika API: około 314 dolarów.',
+      html: L(0, 'Gdyby to było na rachunku', 'k') + L(1, '$<span data-count="314">314</span>', 'big') + L(2, 'Tyle mniej więcej kosztowałyby te rozmowy według cennika API. To tylko szacunek, nie rachunek.') + rows([['opus-5-5', 100, '100%']], 100) },
+    { label: 'Claude kontra Codex: 22 do 6. Claude ma 79 procent rozmów.',
+      html: L(0, 'A co z konkurencją?', 'k') + L(1, 'Claude kontra Codex', 'mid') +
+        `<div class="t-split ln" style="--n:2"><div style="background:#c8613b;color:#fff" data-grow="3.6">Claude 22</div><div style="background:#f3ede4;color:#1f1a16" data-grow="1">Codex 6</div></div>` +
+        L(3, 'Claude wygrywa <b>79%</b> rozmów. Codex dostał szansę 6 razy.') },
+    { label: 'Podsumowanie: nocny marek, 412 milionów tokenów, 22 rozmowy, 14 dni z rzędu, 26 godzin pracy. Przyciski: od nowa, zamknij.', confetti: true, last: true,
+      html: `<div class="t-card ln" style="--n:0"><p class="k" style="margin:0">Claude Wrapped · wersja próbna</p><p class="mid">Nocny marek</p>
+        <div class="t-tiles" style="margin-top:0"><div><b>412 mln</b><span>tokenów</span></div><div><b>22</b><span>rozmowy</span></div><div><b>14 dni</b><span>najdłuższa seria</span></div><div><b>26 h</b><span>aktywnej pracy</span></div></div>
+        <p class="s" style="opacity:.85">Ulubione narzędzie: Roblox Studio · szczyt o 0:00 · sobota</p></div>
+        <div class="t-btns ln" style="--n:1"><button class="t-btn" type="button" data-t="restart">Obejrzyj od nowa</button><button class="t-btn ghost" type="button" data-t="close">Zamknij</button></div>` },
+  ];
+  const PAL = [ // a, b, tło, światło
+    ['#e07a4f', '#7a2f14', '#2a130b', '#f3c98b'], ['#c8613b', '#5a2412', '#24100a', '#f0a483'],
+    ['#8a9a5b', '#3b4a24', '#151a0e', '#e3d9a8'], ['#5d6fa0', '#2a2448', '#10121f', '#a9b8e8'],
+    ['#b07a3e', '#5a3416', '#1e1309', '#f3c98b'], ['#d06a3c', '#6b2a2a', '#1f0e0c', '#ffb38a'],
+    ['#9a6a3a', '#3d2a1a', '#17110b', '#e8c9a0'], ['#7a5a8a', '#3a2040', '#160e1a', '#e0b8d8'],
+    ['#a04a5a', '#40182a', '#1a0a10', '#f0a4b0'], ['#6a8a6a', '#2a3a2a', '#0f160f', '#cfe0b8'],
+    ['#c8613b', '#2a2440', '#140f12', '#f3ede4'], ['#e07a4f', '#a8743c', '#24120a', '#ffe0c8'],
+  ];
+  const MOT = ['rays', 'rain num:412', 'grid', 'clock', 'stripes num:Sob', 'embers', 'orbit', 'rings', 'num:13,4', 'grid num:$', 'split', 'rays embers'];
+  const rnd = (k, m) => ((k * 9301 + 49297) % 233280) / 233280 * m;
+  function motif(i) {
+    return MOT[i].split(' ').map((t) => {
+      if (t.startsWith('num:')) return `<div class="m m-num">${t.slice(4)}</div>`;
+      if (t === 'rain') return `<div class="m m-rain">${Array.from({ length: 16 }, (_, k) => `<i style="--x:${(k * 6.3 + rnd(k, 4)).toFixed(1)}%;--s:${(5 + rnd(k + 3, 5)).toFixed(1)}s;--d:${(-rnd(k + 7, 9)).toFixed(1)}s;--r:${(rnd(k + 1, 300) - 150).toFixed(0)}deg"></i>`).join('')}</div>`;
+      if (t === 'embers') return `<div class="m m-embers">${Array.from({ length: 18 }, (_, k) => `<i style="--x:${(k * 5.6 + rnd(k, 3)).toFixed(1)}%;--z:${(3 + rnd(k + 2, 5)).toFixed(1)}px;--s:${(5 + rnd(k + 5, 5)).toFixed(1)}s;--d:${(-rnd(k + 9, 8)).toFixed(1)}s;--dx:${(rnd(k + 4, 80) - 40).toFixed(0)}px"></i>`).join('')}</div>`;
+      if (t === 'clock') return `<div class="m m-clock"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/>${Array.from({ length: 12 }, (_, k) => `<line x1="100" y1="12" x2="100" y2="${k % 3 ? 20 : 28}" stroke="rgba(255,255,255,.5)" stroke-width="${k % 3 ? 1.5 : 3}" transform="rotate(${k * 30} 100 100)"/>`).join('')}<line class="hand2" x1="100" y1="100" x2="100" y2="52" stroke="#fff" stroke-width="4" stroke-linecap="round"/><line class="hand" x1="100" y1="100" x2="100" y2="26" stroke="${PAL[i][3]}" stroke-width="2" stroke-linecap="round"/><circle cx="100" cy="100" r="5" fill="#fff"/></svg></div>`;
+      if (t === 'orbit') return `<div class="m m-orbit"><b style="--r:120px;--t:9s"></b><b style="--r:220px;--t:16s"></b><b style="--r:330px;--t:26s"></b></div>`;
+      if (t === 'rings') return `<div class="m m-rings"><b style="--d:0s"></b><b style="--d:-2s"></b><b style="--d:-4s"></b></div>`;
+      return `<div class="m m-${t}"></div>`;
+    }).join('');
+  }
+  const splitTW = (node) => {
+    let w = 0;
+    const walk = (n) => [...n.childNodes].forEach((c) => {
+      if (c.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        c.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+          const s = document.createElement('span'); s.className = 'tw'; s.style.setProperty('--w', w++); s.textContent = part; frag.appendChild(s);
+        });
+        c.replaceWith(frag);
+      } else if (c.nodeType === 1 && c.tagName !== 'BR') walk(c);
+    });
+    walk(node);
+  };
+  const tSlides = TS.map((s, i) => {
+    const el = document.createElement('div');
+    const [pa, pb, pc, ph] = PAL[i % PAL.length];
+    el.className = 'ds'; el.style.cssText = `--a:${pa};--b:${pb};--c:${pc};--hl:${ph}`; el.innerHTML = motif(i) + s.html;
+    el.querySelectorAll('.mid').forEach(splitTW);
+    el.setAttribute('role', 'group'); el.setAttribute('aria-roledescription', 'slajd'); el.setAttribute('aria-label', `${i + 1} z ${TS.length}`);
+    [...el.children].forEach((c) => { if (!c.classList.contains('t-btns')) c.setAttribute('aria-hidden', 'true'); });
+    el.insertAdjacentHTML('afterbegin', `<span class="sr-only">${s.label}</span>`);
+    tSlidesEl.appendChild(el);
+    tSegsEl.insertAdjacentHTML('beforeend', '<span><i></i></span>');
+    return el;
+  });
+  const tBars = [...tSegsEl.querySelectorAll('i')];
+  const T_DUR = 6000;
+  let tCur = -1, tT0 = 0, tEl = 0, tPlaying = true, tRaf = 0;
+
+  function tEnter(el, s) {
+    el.querySelectorAll('[data-count]').forEach((n) => countUp(n, 1300));
+    el.querySelectorAll('[data-h]').forEach((b, k) => { b.style.transitionDelay = k * 30 + 'ms'; b.style.height = '4%'; setTimeout(() => (b.style.height = b.dataset.h + '%'), 700); });
+    el.querySelectorAll('[data-w]').forEach((b, k) => { b.style.transitionDelay = k * 120 + 'ms'; b.style.width = '0'; setTimeout(() => (b.style.width = b.dataset.w + '%'), 800); });
+    el.querySelectorAll('[data-grow]').forEach((b) => { b.style.flexGrow = 1; setTimeout(() => (b.style.flexGrow = b.dataset.grow), 650); });
+    if (s.confetti && !motionOff) setTimeout(() => tBurst(), 450);
+  }
+  function tShow(i, o) {
+    i = Math.max(0, Math.min(TS.length - 1, i));
+    const prev = tSlides[tCur];
+    if (i === tCur) return;
+    const fwd = i > tCur;
+    tCur = i;
+    const inc = tSlides[tCur];
+    inc.style.setProperty('--cx', o ? o.x.toFixed(1) + '%' : fwd ? '92%' : '8%');
+    inc.style.setProperty('--cy', o ? o.y.toFixed(1) + '%' : '50%');
+    tSlides.forEach((s) => s.classList.remove('leave'));
+    if (prev) { prev.classList.add('leave'); setTimeout(() => prev.classList.remove('leave'), 850); }
+    tSlides.forEach((s, j) => { s.classList.toggle('on', j === tCur); s.toggleAttribute('inert', j !== tCur); });
+    tBars.forEach((b, j) => (b.style.width = j < tCur ? '100%' : '0'));
+    tCount.textContent = `${tCur + 1} / ${TS.length}`;
+    tT0 = performance.now(); tEl = 0;
+    tEnter(tSlides[tCur], TS[tCur]);
+  }
+  function tSetPlaying(v) {
+    tPlaying = v;
+    if (v) tT0 = performance.now() - tEl;
+    tPlayBtn.setAttribute('aria-label', v ? 'Zatrzymaj pokaz slajdów' : 'Wznów pokaz slajdów');
+    tPlayIco.innerHTML = v ? '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>' : '<path d="M7 5l12 7-12 7z" fill="currentColor" stroke="none"/>';
+    tSlidesEl.setAttribute('aria-live', v ? 'off' : 'polite');
+  }
+  function tLoop(now) {
+    if (!trial.open) return;
+    if (tPlaying && !document.hidden && tCur < TS.length - 1) {
+      tEl = now - tT0;
+      const p = Math.min(1, tEl / T_DUR);
+      tBars[tCur].style.width = p * 100 + '%';
+      if (p >= 1) tShow(tCur + 1);
+    } else {
+      tT0 = now - tEl;
+      if (tCur === TS.length - 1) tBars[tCur].style.width = '100%';
+    }
+    tRaf = requestAnimationFrame(tLoop);
+  }
+  function openTrial() {
+    if (typeof trial.showModal === 'function') trial.showModal(); else trial.setAttribute('open', '');
+    tCur = -1; tShow(0);
+    tSetPlaying(!motionOff);
+    cancelAnimationFrame(tRaf); tRaf = requestAnimationFrame(tLoop);
+    say('Próbne uruchomienie otwarte. ' + TS[0].label);
+  }
+  function closeTrial() { if (trial.open) { if (typeof trial.close === 'function') trial.close(); else trial.removeAttribute('open'); } }
+  document.querySelectorAll('[data-trial]').forEach((b) => b.addEventListener('click', openTrial));
+  trial.addEventListener('close', () => cancelAnimationFrame(tRaf));
+  $('tClose').addEventListener('click', closeTrial);
+  $('tPrev').addEventListener('click', () => { tSetPlaying(false); tShow(tCur - 1); });
+  $('tNext').addEventListener('click', () => { tSetPlaying(false); tShow(tCur + 1); });
+  tPlayBtn.addEventListener('click', () => { if (tCur === TS.length - 1) { tShow(0); tSetPlaying(true); return; } tSetPlaying(!tPlaying); });
+  tStage.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-t]');
+    if (act) {
+      if (act.dataset.t === 'restart') { tShow(0); tSetPlaying(!motionOff); }
+      else closeTrial();
+      return;
+    }
+    if (e.target.closest('button')) return;
+    const r = tStage.getBoundingClientRect();
+    const o = { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 };
+    tShow(e.clientX - r.left < r.width * .35 ? tCur - 1 : tCur + 1, o);
+  });
+  trial.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); tShow(tCur + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); tShow(tCur - 1); }
+    else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); tSetPlaying(!tPlaying); }
+  });
+  let tx0 = null;
+  tStage.addEventListener('touchstart', (e) => { tx0 = e.touches[0].clientX; }, { passive: true });
+  tStage.addEventListener('touchend', (e) => {
+    if (tx0 === null) return;
+    const dx = e.changedTouches[0].clientX - tx0; tx0 = null;
+    if (Math.abs(dx) > 50) { e.preventDefault(); tShow(dx < 0 ? tCur + 1 : tCur - 1); }
+  });
+
+  const tcv = $('tConfetti'), tcx = tcv.getContext('2d');
+  let tcRaf = 0;
+  function tBurst() {
+    const r = tStage.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+    tcv.width = r.width * dpr; tcv.height = r.height * dpr; tcx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cols = ['#c8613b', '#f0a483', '#f3c98b', '#a9b98a', '#f6efe5'];
+    const parts = Array.from({ length: 140 }, (_, k) => ({ x: k % 2 ? r.width * .15 : r.width * .85, y: r.height * .35, vx: (k % 2 ? 1 : -1) * (2 + Math.random() * 6), vy: -Math.random() * 9 - 3, s: 5 + Math.random() * 6, a: Math.random() * 6.3, va: (Math.random() - .5) * .3, c: cols[(Math.random() * cols.length) | 0], life: 0 }));
+    cancelAnimationFrame(tcRaf);
+    const tick = () => {
+      tcx.clearRect(0, 0, r.width, r.height);
+      let alive = 0;
+      for (const p of parts) {
+        p.vy += .2; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.a += p.va; p.life++;
+        if (p.y < r.height + 20 && p.life < 170) alive++;
+        tcx.save(); tcx.translate(p.x, p.y); tcx.rotate(p.a); tcx.globalAlpha = Math.max(0, 1 - p.life / 170); tcx.fillStyle = p.c; tcx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); tcx.restore();
+      }
+      if (alive && !motionOff && trial.open) tcRaf = requestAnimationFrame(tick); else tcx.clearRect(0, 0, r.width, r.height);
+    };
+    tick();
+  }
+
+  if (sysReduce.addEventListener) sysReduce.addEventListener('change', (e) => { motionOff = e.matches; applyMotion(); });
+
+  show(0);
+  applyMotion();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

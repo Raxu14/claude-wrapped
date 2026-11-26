@@ -1,0 +1,7 @@
+# Generated output contains your own stats and conversation titles
+claude-wrapped*.html
+!template.html
+node_modules/
+.claude/
+.DS_Store
+Thumbs.db
