@@ -1051,10 +1051,10 @@ SOFTWARE.</pre>
     { label: 'Longest streak: 14 days in a row.',
       bg: 'radial-gradient(120% 80% at 0 0,#6c7d4c,transparent 60%),radial-gradient(120% 80% at 100% 100%,#323b24,transparent 60%),#1b2013',
       html: `<p class="k ln" style="--n:0">Longest streak</p><p class="big ln" style="--n:1"><span data-count="14">14</span></p><p class="mid ln" style="--n:1">days in a row</p><div class="mini-cal">${calCells}</div>` },
-    { label: 'Favorite tools: Roblox Studio 3,026 times, Bash 385 times, Write 124 times.',
+    { label: 'Favorite tools: Edit 3,026 times, Bash 385 times, Write 124 times.',
       bg: 'radial-gradient(120% 80% at 100% 0,#a8743c,transparent 60%),radial-gradient(120% 80% at 0 100%,#54351a,transparent 60%),#2a1b0e',
-      html: `<p class="k ln" style="--n:0">Claude's favorite tools</p><p class="mid ln" style="--n:1">Roblox Studio is number one</p><div class="mini-rows ln" style="--n:2">
-        <div><span>Roblox Studio</span><span>3,026×</span><em><i data-w="100"></i></em></div>
+      html: `<p class="k ln" style="--n:0">Claude's favorite tools</p><p class="mid ln" style="--n:1">Edit is number one</p><div class="mini-rows ln" style="--n:2">
+        <div><span>Edit</span><span>3,026×</span><em><i data-w="100"></i></em></div>
         <div><span>Bash</span><span>385×</span><em><i data-w="34"></i></em></div>
         <div><span>Write</span><span>124×</span><em><i data-w="18"></i></em></div></div>` },
     { label: 'Summary: night owl, 412 million tokens, 22 conversations, 14 days in a row, 26 hours of work.', confetti: true,
@@ -1348,12 +1348,12 @@ SOFTWARE.</pre>
         L(3, 'Your record day was <b>November 7</b>: 224M tokens and 38 messages. What happened there?') },
     { label: 'Longest streak: 14 days in a row. 23 active days in total.',
       html: L(0, 'Longest streak', 'k') + L(1, '<span data-count="14">14</span> <span style="font-size:.4em">days in a row</span>', 'big') + L(2, '<b>23 days</b> with Claude in total. The brighter the square, the more happened that day.') + `<div class="t-cal">${calHtml}</div>` },
-    { label: 'Claude’s favorite tools: Roblox Studio 3,026 times, Bash 385, PowerShell 142, Write 124, Blender 100.',
-      html: L(0, 'Claude’s favorite tools', 'k') + L(1, 'Roblox Studio is number one', 'mid') + rows([['Roblox Studio', 3026], ['Bash', 385], ['PowerShell', 142], ['Write', 124], ['Blender', 100]], 3026) },
-    { label: 'Top conversations: Game UI system 584 million tokens, Roblox Studio bridge 150 million, Blender model 55 million, Project website 31 million.',
-      html: L(0, 'Your biggest projects', 'k') + L(1, 'Top conversations', 'mid') + rows([['Game UI system', 584, '584M'], ['Roblox Studio bridge', 150, '150M'], ['Blender model', 55, '55M'], ['Project website', 31, '31M']], 584) },
-    { label: 'Longest marathon: 13.4 hours in the conversation Game UI system, 143 messages.',
-      html: L(0, 'Longest marathon', 'k') + L(1, '13.4 <span style="font-size:.45em">h</span>', 'big') + L(2, '“Game UI system”', 'mid') + L(3, '143 messages and 584M tokens in a single conversation. Started November 7.') },
+    { label: 'Claude’s favorite tools: Edit 3,026 times, Bash 385, Read 142, Write 124, Grep 100.',
+      html: L(0, 'Claude’s favorite tools', 'k') + L(1, 'Edit is number one', 'mid') + rows([['Edit', 3026], ['Bash', 385], ['Read', 142], ['Write', 124], ['Grep', 100]], 3026) },
+    { label: 'Top conversations: Mobile app redesign 584 million tokens, API refactor 150 million, Database migration 55 million, Project website 31 million.',
+      html: L(0, 'Your biggest projects', 'k') + L(1, 'Top conversations', 'mid') + rows([['Mobile app redesign', 584, '584M'], ['API refactor', 150, '150M'], ['Database migration', 55, '55M'], ['Project website', 31, '31M']], 584) },
+    { label: 'Longest marathon: 13.4 hours in the conversation Mobile app redesign, 143 messages.',
+      html: L(0, 'Longest marathon', 'k') + L(1, '13.4 <span style="font-size:.45em">h</span>', 'big') + L(2, '“Mobile app redesign”', 'mid') + L(3, '143 messages and 584M tokens in a single conversation. Started November 7.') },
     { label: 'Estimated cost at API prices: about 314 dollars.',
       html: L(0, 'If it came with a bill', 'k') + L(1, '$<span data-count="314">314</span>', 'big') + L(2, 'Roughly what these conversations would cost at public API prices. An estimate, not a bill.') + rows([['opus-5-5', 100, '100%']], 100) },
     { label: 'Claude vs Codex: 22 to 6. Claude has 79 percent of the conversations.',
@@ -1363,7 +1363,7 @@ SOFTWARE.</pre>
     { label: 'Summary: night owl, 412 million tokens, 22 conversations, 14 days in a row, 26 hours of work. Buttons: watch again, close.', confetti: true, last: true,
       html: `<div class="t-card ln" style="--n:0"><p class="k" style="margin:0">Claude Wrapped · demo version</p><p class="mid">Night Owl</p>
         <div class="t-tiles" style="margin-top:0"><div><b>412M</b><span>tokens</span></div><div><b>22</b><span>conversations</span></div><div><b>14 days</b><span>longest streak</span></div><div><b>26 h</b><span>of active work</span></div></div>
-        <p class="s" style="opacity:.85">Top tool: Roblox Studio · peak at 12 AM · Saturday</p></div>
+        <p class="s" style="opacity:.85">Top tool: Edit · peak at 12 AM · Saturday</p></div>
         <div class="t-btns ln" style="--n:1"><button class="t-btn" type="button" data-t="restart">Watch again</button><button class="t-btn ghost" type="button" data-t="close">Close</button></div>` },
   ];
   const PAL = [ // a, b, background, highlight

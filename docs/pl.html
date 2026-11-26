@@ -1051,10 +1051,10 @@ SOFTWARE.</pre>
     { label: 'Najdłuższa seria: 14 dni z rzędu.',
       bg: 'radial-gradient(120% 80% at 0 0,#6c7d4c,transparent 60%),radial-gradient(120% 80% at 100% 100%,#323b24,transparent 60%),#1b2013',
       html: `<p class="k ln" style="--n:0">Najdłuższa seria</p><p class="big ln" style="--n:1"><span data-count="14">14</span></p><p class="mid ln" style="--n:1">dni z rzędu</p><div class="mini-cal">${calCells}</div>` },
-    { label: 'Ulubione narzędzia: Roblox Studio 3026 razy, Bash 385 razy, Write 124 razy.',
+    { label: 'Ulubione narzędzia: Edit 3026 razy, Bash 385 razy, Write 124 razy.',
       bg: 'radial-gradient(120% 80% at 100% 0,#a8743c,transparent 60%),radial-gradient(120% 80% at 0 100%,#54351a,transparent 60%),#2a1b0e',
-      html: `<p class="k ln" style="--n:0">Ulubione narzędzia Claude</p><p class="mid ln" style="--n:1">Roblox Studio na pierwszym miejscu</p><div class="mini-rows ln" style="--n:2">
-        <div><span>Roblox Studio</span><span>3026×</span><em><i data-w="100"></i></em></div>
+      html: `<p class="k ln" style="--n:0">Ulubione narzędzia Claude</p><p class="mid ln" style="--n:1">Edit na pierwszym miejscu</p><div class="mini-rows ln" style="--n:2">
+        <div><span>Edit</span><span>3026×</span><em><i data-w="100"></i></em></div>
         <div><span>Bash</span><span>385×</span><em><i data-w="34"></i></em></div>
         <div><span>Write</span><span>124×</span><em><i data-w="18"></i></em></div></div>` },
     { label: 'Podsumowanie: nocny marek, 412 milionów tokenów, 22 rozmowy, 14 dni z rzędu, 26 godzin pracy.', confetti: true,
@@ -1347,12 +1347,12 @@ SOFTWARE.</pre>
         L(3, 'Rekordowy dzień to <b>7 listopada</b>: 224 mln tokenów i 38 wiadomości. Co tam się działo?') },
     { label: 'Najdłuższa seria: 14 dni z rzędu. Łącznie 23 aktywne dni.',
       html: L(0, 'Najdłuższa seria', 'k') + L(1, '<span data-count="14">14</span> <span style="font-size:.4em">dni z rzędu</span>', 'big') + L(2, 'Łącznie <b>23 dni</b> z Claude. Im jaśniejszy kwadrat, tym więcej się działo.') + `<div class="t-cal">${calHtml}</div>` },
-    { label: 'Ulubione narzędzia Claude: Roblox Studio 3026 razy, Bash 385, PowerShell 142, Write 124, Blender 100.',
-      html: L(0, 'Ulubione narzędzia Claude', 'k') + L(1, 'Roblox Studio na pierwszym miejscu', 'mid') + rows([['Roblox Studio', 3026], ['Bash', 385], ['PowerShell', 142], ['Write', 124], ['Blender', 100]], 3026) },
-    { label: 'Największe rozmowy: System UI do gry 584 miliony tokenów, Połączenie z Roblox Studio 150 milionów, Model w Blenderze 55 milionów, Strona projektu 31 milionów.',
-      html: L(0, 'Twoje największe projekty', 'k') + L(1, 'Top rozmowy', 'mid') + rows([['System UI do gry', 584, '584 mln'], ['Połączenie z Roblox Studio', 150, '150 mln'], ['Model w Blenderze', 55, '55 mln'], ['Strona projektu', 31, '31 mln']], 584) },
-    { label: 'Najdłuższy maraton: 13,4 godziny w rozmowie System UI do gry, 143 wiadomości.',
-      html: L(0, 'Najdłuższy maraton', 'k') + L(1, '13,4 <span style="font-size:.45em">h</span>', 'big') + L(2, '„System UI do gry”', 'mid') + L(3, '143 wiadomości i 584 mln tokenów w jednej rozmowie. Rozpoczęta 7 listopada.') },
+    { label: 'Ulubione narzędzia Claude: Edit 3026 razy, Bash 385, Read 142, Write 124, Grep 100.',
+      html: L(0, 'Ulubione narzędzia Claude', 'k') + L(1, 'Edit na pierwszym miejscu', 'mid') + rows([['Edit', 3026], ['Bash', 385], ['Read', 142], ['Write', 124], ['Grep', 100]], 3026) },
+    { label: 'Największe rozmowy: Redesign aplikacji mobilnej 584 miliony tokenów, Refaktor API 150 milionów, Migracja bazy danych 55 milionów, Strona projektu 31 milionów.',
+      html: L(0, 'Twoje największe projekty', 'k') + L(1, 'Top rozmowy', 'mid') + rows([['Redesign aplikacji mobilnej', 584, '584 mln'], ['Refaktor API', 150, '150 mln'], ['Migracja bazy danych', 55, '55 mln'], ['Strona projektu', 31, '31 mln']], 584) },
+    { label: 'Najdłuższy maraton: 13,4 godziny w rozmowie Redesign aplikacji mobilnej, 143 wiadomości.',
+      html: L(0, 'Najdłuższy maraton', 'k') + L(1, '13,4 <span style="font-size:.45em">h</span>', 'big') + L(2, '„Redesign aplikacji mobilnej”', 'mid') + L(3, '143 wiadomości i 584 mln tokenów w jednej rozmowie. Rozpoczęta 7 listopada.') },
     { label: 'Szacunkowy koszt według cennika API: około 314 dolarów.',
       html: L(0, 'Gdyby to było na rachunku', 'k') + L(1, '$<span data-count="314">314</span>', 'big') + L(2, 'Tyle mniej więcej kosztowałyby te rozmowy według cennika API. To tylko szacunek, nie rachunek.') + rows([['opus-5-5', 100, '100%']], 100) },
     { label: 'Claude kontra Codex: 22 do 6. Claude ma 79 procent rozmów.',
@@ -1362,7 +1362,7 @@ SOFTWARE.</pre>
     { label: 'Podsumowanie: nocny marek, 412 milionów tokenów, 22 rozmowy, 14 dni z rzędu, 26 godzin pracy. Przyciski: od nowa, zamknij.', confetti: true, last: true,
       html: `<div class="t-card ln" style="--n:0"><p class="k" style="margin:0">Claude Wrapped · wersja próbna</p><p class="mid">Nocny marek</p>
         <div class="t-tiles" style="margin-top:0"><div><b>412 mln</b><span>tokenów</span></div><div><b>22</b><span>rozmowy</span></div><div><b>14 dni</b><span>najdłuższa seria</span></div><div><b>26 h</b><span>aktywnej pracy</span></div></div>
-        <p class="s" style="opacity:.85">Ulubione narzędzie: Roblox Studio · szczyt o 0:00 · sobota</p></div>
+        <p class="s" style="opacity:.85">Ulubione narzędzie: Edit · szczyt o 0:00 · sobota</p></div>
         <div class="t-btns ln" style="--n:1"><button class="t-btn" type="button" data-t="restart">Obejrzyj od nowa</button><button class="t-btn ghost" type="button" data-t="close">Zamknij</button></div>` },
   ];
   const PAL = [ // a, b, tło, światło
