@@ -6,7 +6,7 @@ Your time with Claude Code, told in 12 animated slides: tokens, active hours, st
 
 > Unofficial fan project. Not created, sponsored, endorsed by or affiliated with Anthropic PBC or OpenAI.
 
-[Landing page with a live demo](docs/index.html) · [Wersja polska](#polski)
+[Landing page with a live demo](https://raxu14.github.io/claude-wrapped/) · [Wersja polska](#polski)
 
 ## Quick start
 
@@ -71,4 +71,4 @@ cd claude-wrapped
 node wrapped.js --lang=pl
 ```
 
-Potrzebujesz Node.js 18 lub nowszego. Skrypt czyta lokalne logi Claude Code i Codexa, zapisuje `claude-wrapped.html` i otwiera go w przeglądarce. Język slajdów dopasowuje się do systemu, a flaga `--lang` go zmienia. Wszystkie liczby są szacunkowe. Nieoficjalny projekt, niezwiązany z Anthropic PBC ani z OpenAI. [Strona projektu po polsku](docs/pl.html).
+Potrzebujesz Node.js 18 lub nowszego. Skrypt czyta lokalne logi Claude Code i Codexa, zapisuje `claude-wrapped.html` i otwiera go w przeglądarce. Język slajdów dopasowuje się do systemu, a flaga `--lang` go zmienia. Wszystkie liczby są szacunkowe. Nieoficjalny projekt, niezwiązany z Anthropic PBC ani z OpenAI. [Strona projektu po polsku](https://raxu14.github.io/claude-wrapped/pl.html).
