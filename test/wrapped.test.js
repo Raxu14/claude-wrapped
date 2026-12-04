@@ -33,7 +33,7 @@ function run(script, home, args, cwd = home) {
 
 function readData(file) {
   const html = fs.readFileSync(file, 'utf8');
-  const m = html.match(/const D = (\{.*?\});\n/s);
+  const m = html.match(/const D = (\{.*?\});\r?\n/s);
   assert.ok(m, 'the page should contain the data object');
   return JSON.parse(m[1]);
 }
@@ -138,7 +138,7 @@ test('the recap works with no "please" at all', () => {
 // ---------- the page template ----------
 test('every slide language has the "please" texts', () => {
   const tpl = fs.readFileSync(path.join(ROOT, 'template.html'), 'utf8');
-  const langs = (tpl.match(/^ {2}[a-z]{2}: \{$/gm) || []).length;
+  const langs = (tpl.match(/^ {2}[a-z]{2}: \{\r?$/gm) || []).length;
   assert.ok(langs >= 6, 'expected at least 6 languages');
   for (const key of ['plsK', 'plsH', 'plsP', 'plsZero', 'plsS', 'plsShort']) {
     assert.strictEqual((tpl.match(new RegExp(`\\b${key}: `, 'g')) || []).length, langs, key);
