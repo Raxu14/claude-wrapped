@@ -1,13 +1,14 @@
 {
   "name": "claude-wrapped",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Your Claude Code and Codex stats as an animated Wrapped-style recap. Everything is computed locally.",
-  "keywords": ["claude", "claude-code", "codex", "wrapped", "stats"],
+  "keywords": ["claude", "claude-code", "claude-skill", "codex", "wrapped", "stats"],
   "homepage": "https://github.com/Raxu14/claude-wrapped#readme",
   "repository": { "type": "git", "url": "git+https://github.com/Raxu14/claude-wrapped.git" },
   "bugs": { "url": "https://github.com/Raxu14/claude-wrapped/issues" },
   "bin": { "claude-wrapped": "wrapped.js" },
-  "files": ["wrapped.js", "template.html"],
+  "files": ["wrapped.js", "template.html", "skill/SKILL.md"],
+  "scripts": { "test": "node --test test/wrapped.test.js" },
   "engines": { "node": ">=18" },
   "license": "MIT"
 }

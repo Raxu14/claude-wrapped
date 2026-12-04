@@ -171,6 +171,7 @@ const I18N = {
     emptyH: 'Nothing here yet', emptyP: 'No Claude Code conversations were found on this computer. Chat for a while and come back.',
     since: (u, d) => `${u}, since ${d}`, introH: 'Your time<br>with Claude', introP: (c, m) => `We found ${c} and ${m}. Let's see what you built together.`, hint: 'Tap the right side or press → to continue',
     tokK: 'Through your conversations flowed', tokens: 'tokens', tokP: (o, n) => `Claude wrote <b>${o}</b> of them from scratch. That is roughly <b>${n}</b> of text and code.`, tokS: 'The rest is context Claude rereads every time: your files, the conversation so far, the tools.',
+    plsK: 'The magic word', plsH: 'times you said “please”', plsP: (p) => `It was in <b>${p}</b> of your messages.`, plsZero: 'Not a single “please”. Claude helped anyway.', plsS: 'Counted in every language: please, proszę, bitte, por favor, s’il te plaît, お願いします…', plsShort: '“please”',
     actK: 'Numbers that speak for themselves', actH: 'No kidding.', yourMsgs: 'your messages', activeWork: 'of active work', actions: 'actions by Claude', lines: (n) => `Plus <b>${n}</b> added to your files.`,
     hourK: 'When you really code', hourP: (why, h) => `${why} Most of it happened around <b>${h}</b>.`,
     weekK: 'Favorite day of the week', busiest: (d, t, m) => `Your record day was <b>${d}</b>: ${t} tokens and ${m}. What happened there?`,
@@ -192,6 +193,7 @@ const I18N = {
     emptyH: 'Jeszcze pusto', emptyP: 'Nie znaleziono rozmów z Claude Code na tym komputerze. Pogadaj trochę i wróć.',
     since: (u, d) => `${u}, od ${d}`, introH: 'Twój czas<br>z Claude', introP: (c, m) => `Mamy tu ${c} i ${m}. Zobaczmy, co razem zbudowaliście.`, hint: 'Dotknij prawej strony albo naciśnij →, aby przejść dalej',
     tokK: 'Przez Twoje rozmowy przeszło', tokens: 'tokenów', tokP: (o, n) => `Z tego <b>${o}</b> Claude napisał sam. To mniej więcej <b>${n}</b> tekstu i kodu.`, tokS: 'Reszta to kontekst, który Claude czyta za każdym razem: Twoje pliki, historia rozmowy, narzędzia.',
+    plsK: 'Magiczne słowo', plsH: 'razy padło „proszę”', plsP: (p) => `Pojawiło się w <b>${p}</b> Twoich wiadomości.`, plsZero: 'Ani jednego „proszę”. Claude i tak pomógł.', plsS: 'Liczone we wszystkich językach: proszę, please, bitte, por favor, s’il te plaît, お願いします…', plsShort: '„proszę”',
     actK: 'Liczby, które mówią same za siebie', actH: 'Bez żartów.', yourMsgs: 'Twoich wiadomości', activeWork: 'aktywnej pracy', actions: 'akcji Claude', lines: (n) => `I <b>${n}</b> dopisanych do plików.`,
     hourK: 'Twoja pora na kodowanie', hourP: (why, h) => `${why} Najwięcej działo się około <b>${h}</b>.`,
     weekK: 'Ulubiony dzień tygodnia', busiest: (d, t, m) => `Rekordowy dzień to <b>${d}</b>: ${t} tokenów i ${m}. Co tam się działo?`,
@@ -213,6 +215,7 @@ const I18N = {
     emptyH: 'Noch nichts da', emptyP: 'Auf diesem Computer wurden keine Claude-Code-Unterhaltungen gefunden. Chatte ein wenig und komm zurück.',
     since: (u, d) => `${u}, seit ${d}`, introH: 'Deine Zeit<br>mit Claude', introP: (c, m) => `Wir haben ${c} und ${m} gefunden. Mal sehen, was ihr zusammen gebaut habt.`, hint: 'Tippe rechts oder drücke →, um weiterzugehen',
     tokK: 'Durch deine Unterhaltungen flossen', tokens: 'Tokens', tokP: (o, n) => `Davon hat Claude <b>${o}</b> selbst geschrieben. Das sind ungefähr <b>${n}</b> an Text und Code.`, tokS: 'Der Rest ist Kontext, den Claude jedes Mal neu liest: deine Dateien, der bisherige Verlauf, die Werkzeuge.',
+    plsK: 'Das Zauberwort', plsH: 'Mal „bitte“ gesagt', plsP: (p) => `Es stand in <b>${p}</b> deiner Nachrichten.`, plsZero: 'Kein einziges „bitte“. Claude hat trotzdem geholfen.', plsS: 'Gezählt in allen Sprachen: bitte, please, proszę, por favor, s’il te plaît, お願いします …', plsShort: '„bitte“',
     actK: 'Zahlen, die für sich sprechen', actH: 'Kein Witz.', yourMsgs: 'deine Nachrichten', activeWork: 'aktive Arbeit', actions: 'Aktionen von Claude', lines: (n) => `Dazu <b>${n}</b>, die in deine Dateien kamen.`,
     hourK: 'Wann du wirklich programmierst', hourP: (why, h) => `${why} Am meisten los war gegen <b>${h}</b>.`,
     weekK: 'Lieblingswochentag', busiest: (d, t, m) => `Dein Rekordtag war der <b>${d}</b>: ${t} Tokens und ${m}. Was war da los?`,
@@ -234,6 +237,7 @@ const I18N = {
     emptyH: 'Todavía no hay nada', emptyP: 'No se encontraron conversaciones de Claude Code en este equipo. Charla un rato y vuelve.',
     since: (u, d) => `${u}, desde el ${d}`, introH: 'Tu tiempo<br>con Claude', introP: (c, m) => `Encontramos ${c} y ${m}. Veamos lo que construisteis juntos.`, hint: 'Toca el lado derecho o pulsa → para continuar',
     tokK: 'Por tus conversaciones pasaron', tokens: 'tokens', tokP: (o, n) => `Claude escribió <b>${o}</b> desde cero. Eso son unas <b>${n}</b> de texto y código.`, tokS: 'El resto es contexto que Claude vuelve a leer cada vez: tus archivos, la conversación y las herramientas.',
+    plsK: 'La palabra mágica', plsH: 'veces dijiste «por favor»', plsP: (p) => `Apareció en el <b>${p}</b> de tus mensajes.`, plsZero: 'Ni un solo «por favor». Claude ayudó igual.', plsS: 'Contado en todos los idiomas: por favor, please, proszę, bitte, s’il te plaît, お願いします…', plsShort: '«por favor»',
     actK: 'Números que hablan solos', actH: 'Sin bromas.', yourMsgs: 'tus mensajes', activeWork: 'de trabajo activo', actions: 'acciones de Claude', lines: (n) => `Y <b>${n}</b> añadidas a tus archivos.`,
     hourK: 'Cuándo programas de verdad', hourP: (why, h) => `${why} La mayor actividad fue hacia las <b>${h}</b>.`,
     weekK: 'Día favorito de la semana', busiest: (d, t, m) => `Tu día récord fue el <b>${d}</b>: ${t} tokens y ${m}. ¿Qué pasó ese día?`,
@@ -255,6 +259,7 @@ const I18N = {
     emptyH: 'Rien pour l\'instant', emptyP: 'Aucune conversation Claude Code trouvée sur cet ordinateur. Discute un peu et reviens.',
     since: (u, d) => `${u}, depuis le ${d}`, introH: 'Ton temps<br>avec Claude', introP: (c, m) => `Nous avons trouvé ${c} et ${m}. Voyons ce que vous avez construit ensemble.`, hint: 'Touche le côté droit ou appuie sur → pour continuer',
     tokK: 'Dans tes conversations sont passés', tokens: 'tokens', tokP: (o, n) => `Claude en a écrit <b>${o}</b> lui-même. Cela fait environ <b>${n}</b> de texte et de code.`, tokS: 'Le reste est du contexte que Claude relit à chaque fois : tes fichiers, la conversation, les outils.',
+    plsK: 'Le mot magique', plsH: 'fois « s’il te plaît »', plsP: (p) => `Il apparaît dans <b>${p}</b> de tes messages.`, plsZero: 'Pas un seul « s’il te plaît ». Claude a aidé quand même.', plsS: 'Compté dans toutes les langues : s’il te plaît, please, proszę, bitte, por favor, お願いします…', plsShort: '« s’il te plaît »',
     actK: 'Des chiffres qui parlent d\'eux-mêmes', actH: 'Sans blague.', yourMsgs: 'tes messages', activeWork: 'de travail actif', actions: 'actions de Claude', lines: (n) => `Et <b>${n}</b> ajoutées à tes fichiers.`,
     hourK: 'Quand tu codes vraiment', hourP: (why, h) => `${why} Le plus d'activité vers <b>${h}</b>.`,
     weekK: 'Jour préféré de la semaine', busiest: (d, t, m) => `Ton jour record : le <b>${d}</b>, avec ${t} tokens et ${m}. Que s'est-il passé ?`,
@@ -276,6 +281,7 @@ const I18N = {
     emptyH: 'Nada por aqui ainda', emptyP: 'Nenhuma conversa do Claude Code foi encontrada neste computador. Converse um pouco e volte.',
     since: (u, d) => `${u}, desde ${d}`, introH: 'Seu tempo<br>com o Claude', introP: (c, m) => `Encontramos ${c} e ${m}. Vamos ver o que vocês construíram juntos.`, hint: 'Toque no lado direito ou pressione → para continuar',
     tokK: 'Pelas suas conversas passaram', tokens: 'tokens', tokP: (o, n) => `O Claude escreveu <b>${o}</b> do zero. Isso dá cerca de <b>${n}</b> de texto e código.`, tokS: 'O resto é contexto que o Claude relê toda vez: seus arquivos, a conversa e as ferramentas.',
+    plsK: 'A palavra mágica', plsH: 'vezes você disse “por favor”', plsP: (p) => `Apareceu em <b>${p}</b> das suas mensagens.`, plsZero: 'Nem um único “por favor”. O Claude ajudou mesmo assim.', plsS: 'Contado em todos os idiomas: por favor, please, proszę, bitte, s’il te plaît, お願いします…', plsShort: '“por favor”',
     actK: 'Números que falam por si', actH: 'Sem brincadeira.', yourMsgs: 'suas mensagens', activeWork: 'de trabalho ativo', actions: 'ações do Claude', lines: (n) => `E <b>${n}</b> adicionadas aos seus arquivos.`,
     hourK: 'Quando você programa de verdade', hourP: (why, h) => `${why} A maior parte aconteceu por volta das <b>${h}</b>.`,
     weekK: 'Dia favorito da semana', busiest: (d, t, m) => `Seu dia recorde foi <b>${d}</b>: ${t} tokens e ${m}. O que aconteceu ali?`,
@@ -370,6 +376,18 @@ function buildSlides() {
       `<div class="tiles"><div style="--t:0"><b data-count="${D.sessionCount}">${nf(D.sessionCount)}</b><span>${form('conversation', D.sessionCount)}</span></div><div style="--t:1"><b data-count="${D.prompts}">${nf(D.prompts)}</b><span>${T.yourMsgs}</span></div><div style="--t:2"><b>${hours(D.activeHours * 36e5)}</b><span>${T.activeWork}</span></div><div style="--t:3"><b data-count="${D.toolCalls}">${nf(D.toolCalls)}</b><span>${T.actions}</span></div></div>` +
       (D.linesAdded ? L(3, T.lines(count('line', D.linesAdded))) : '') });
 
+  if (D.please) {
+    const pl = D.please, share = pl.messages / Math.max(1, D.prompts);
+    const pct = new Intl.NumberFormat(LOC, { style: 'percent', maximumFractionDigits: share < .1 ? 1 : 0 }).format(share);
+    let names = null; try { names = new Intl.DisplayNames([LOC, 'en'], { type: 'language' }); } catch {}
+    const langName = (code) => code.split('+').map((c) => { try { return names ? cap(names.of(c)) : c; } catch { return c; } }).join(' / ');
+    const top = (pl.byLang || []).slice(0, 4);
+    S.push({ m: 'rings', label: `${T.plsK}: ${nf(pl.total)} ${T.plsH}`,
+      html: L(0, T.plsK, 'k') + L(1, `<span data-count="${pl.total}">${nf(pl.total)}</span>`, 'big') + L(1, esc(T.plsH), 'mid') +
+        (pl.total ? L(2, T.plsP(pct)) + (top.length > 1 ? rows(top.map((x) => [langName(x.lang), x.n, nf(x.n) + '×']), top[0].n, 3) : '') + L(4, esc(T.plsS), 's faint')
+          : L(2, esc(T.plsZero))) });
+  }
+
   const hmax = Math.max(...D.hours, 1);
   S.push({ m: 'clock', label: `${P.name}. ${P.why}`,
     html: (P.k === 'night' || P.k === 'evening' ? moon : sun) + L(0, T.hourK, 'k') + L(1, esc(P.name), 'mid') + L(2, T.hourP(P.why, hm(P.top))) +
@@ -415,7 +433,7 @@ function buildSlides() {
   S.push({ m: 'rays embers', confetti: true, label: `${P.name}. ${compact(D.totalTokens)} ${T.tokensL}, ${count('conversation', D.sessionCount)}, ${T.streakL} ${count('day', D.streak)}.`,
     html: `<div class="card ln" style="--n:0"><p class="k" style="margin:0">Claude Wrapped · ${esc(D.user)}</p><p class="mid">${esc(P.name)}</p>
       <div class="tiles"><div style="--t:0"><b>${compact(D.totalTokens)}</b><span>${T.tokensL}</span></div><div style="--t:1"><b>${nf(D.sessionCount)}</b><span>${form('conversation', D.sessionCount)}</span></div><div style="--t:2"><b>${count('day', D.streak)}</b><span>${T.streakL}</span></div><div style="--t:3"><b>${hours(D.activeHours * 36e5)}</b><span>${T.activeL}</span></div></div>
-      ${D.tools[0] ? `<p class="s faint">${T.topTool}: ${esc(D.tools[0].name.replace(/^MCP: /, ''))} · ${T.peak} ${hm(P.top)} · ${esc(weekday(wtop))}</p>` : ''}</div>
+      ${D.tools[0] ? `<p class="s faint">${T.topTool}: ${esc(D.tools[0].name.replace(/^MCP: /, ''))} · ${T.peak} ${hm(P.top)} · ${esc(weekday(wtop))}${D.please ? ` · ${esc(T.plsShort)} ×${nf(D.please.total)}` : ''}</p>` : ''}</div>
       <div class="btns ln" style="--n:1"><button class="btn" type="button" data-act="restart">${T.restart}</button><button class="btn ghost" type="button" data-act="shot">${T.shot}</button></div>` });
   return S;
 }

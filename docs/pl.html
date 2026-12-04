@@ -19,7 +19,7 @@
     });
   })();
 </script>
-<meta name="description" content="Nieoficjalne narzędzie open source, które z lokalnych logów Claude Code tworzy animowane podsumowanie w 12 slajdach.">
+<meta name="description" content="Nieoficjalne narzędzie open source, które z lokalnych logów Claude Code tworzy animowane podsumowanie w 13 slajdach.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,500;0,8..60,600;1,8..60,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -154,7 +154,7 @@
   @keyframes meterIn { from { opacity: 0; transform: translateY(50px) rotate(3deg) scale(.95); } }
   .meter-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .meter-label { font: 600 .75rem var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--fg-soft); }
-  .live { display: inline-flex; align-items: center; gap: 8px; font: 600 .75rem var(--body); color: var(--sage); }
+  .live { display: inline-flex; align-items: center; gap: 8px; font: 600 .75rem var(--body); color: var(--fg-soft); }
   .live i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: ping 1.8s infinite; }
   @keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sage) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
   .odo { display: flex; align-items: flex-end; margin-top: 14px; font: 600 clamp(2.3rem, 7vw, 4.4rem)/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow: hidden; }
@@ -561,7 +561,7 @@
     <div class="wrap hero-grid">
       <div>
         <p class="eyebrow fade-in" style="--d:.05s">Nieoficjalne narzędzie · open source</p>
-        <h1 id="heroTitle">Twój czas z Claude, <em>opowiedziany w&nbsp;12&nbsp;slajdach.</em></h1>
+        <h1 id="heroTitle">Twój czas z Claude, <em>opowiedziany w&nbsp;13&nbsp;slajdach.</em></h1>
         <p class="lede fade-in" style="--d:.7s">Ile tokenów przeszło przez Twoje rozmowy, o której naprawdę kodujesz, których narzędzi Claude używa najczęściej i jak długo trwał Twój najdłuższy maraton. <strong>Jedna komenda, bez logowania, wszystko na Twoim komputerze.</strong></p>
         <div class="cta-row fade-in" style="--d:.85s">
           <button class="btn btn-main magnet" type="button" data-trial>Włącz próbne uruchomienie <span class="beta">beta</span></button>
@@ -580,7 +580,7 @@
       <div class="meter" id="meter" role="group" aria-labelledby="meterLabel">
         <div class="meter-top">
           <span class="meter-label" id="meterLabel">Tokeny w przykładowym podsumowaniu</span>
-          <span class="live"><i aria-hidden="true"></i>na żywo</span>
+          <span class="live">dane przykładowe</span>
         </div>
         <div class="odo" id="odo" aria-hidden="true"></div>
         <p class="sr-only">Przykładowy licznik pokazuje około 412 milionów tokenów.</p>
@@ -605,7 +605,7 @@
         <p class="eyebrow">Demo</p>
         <h2 id="demo-h">Przewijaj, a slajdy <em>zmieniają się same.</em></h2>
         <p>Tak wygląda Twoje podsumowanie. Na komputerze telefon przełącza slajdy razem z przewijaniem, na telefonie odtwarza je sam. Pauza i strzałki działają też z klawiatury.</p>
-        <button class="btn btn-quiet trial-inline" type="button" data-trial>Zobacz wszystkie 12 slajdów na pełnym ekranie <span class="beta">beta</span></button>
+        <button class="btn btn-quiet trial-inline" type="button" data-trial>Zobacz wszystkie 13 slajdów na pełnym ekranie <span class="beta">beta</span></button>
       </div>
       <div class="story">
         <ol class="chapters" id="chapters">
@@ -671,11 +671,11 @@
       </div>
       <ul class="gallery">
         <li class="gcard g1 rv"><div class="art" aria-hidden="true"><div class="art-num"><span data-count="412">412</span> mln</div></div><p class="lab">Slajd 2</p><h3>Tokeny</h3><p>Ile przeszło przez rozmowy i ile Claude napisał sam, przeliczone na powieści.</p></li>
-        <li class="gcard g2 rv"><div class="art" aria-hidden="true"><div class="art-bars" id="artBars"></div></div><p class="lab">Slajd 4</p><h3>Pora dnia</h3><p>Wykres godzin i Twój typ: ranny ptaszek, popołudniowy builder albo nocny marek.</p></li>
-        <li class="gcard g3 rv"><div class="art" aria-hidden="true"><div class="art-cal" id="artCal"></div></div><p class="lab">Slajd 6</p><h3>Seria dni</h3><p>Najdłuższa seria i kalendarz, w którym dzień jest tym jaśniejszy, im więcej się działo.</p></li>
-        <li class="gcard g4 rv"><div class="art" aria-hidden="true"><div class="art-num">Bash <span data-count="385">385</span>×</div></div><p class="lab">Slajd 7</p><h3>Ulubione narzędzia</h3><p>Po co Claude sięgał najczęściej: terminal, edycja plików, połączenia MCP.</p></li>
-        <li class="gcard g5 rv"><div class="art" aria-hidden="true"><div class="art-num">13,4 h</div></div><p class="lab">Slajd 9</p><h3>Najdłuższy maraton</h3><p>Najdłuższa rozmowa: tytuł, liczba wiadomości i godziny faktycznej pracy.</p></li>
-        <li class="gcard g6 rv"><div class="art" aria-hidden="true"><div class="art-split" id="split"><div style="flex-grow:1;background:#c8613b;color:#fff">Claude 22</div><div style="flex-grow:1;background:#f3ede4;color:#1f1a16">Codex 6</div></div></div><p class="lab">Slajd 11</p><h3>Claude kontra Codex</h3><p>Jeśli używasz też Codexa, zobaczysz, kto dostał więcej Twoich rozmów.</p></li>
+        <li class="gcard g2 rv"><div class="art" aria-hidden="true"><div class="art-bars" id="artBars"></div></div><p class="lab">Slajd 5</p><h3>Pora dnia</h3><p>Wykres godzin i Twój typ: ranny ptaszek, popołudniowy builder albo nocny marek.</p></li>
+        <li class="gcard g3 rv"><div class="art" aria-hidden="true"><div class="art-cal" id="artCal"></div></div><p class="lab">Slajd 7</p><h3>Seria dni</h3><p>Najdłuższa seria i kalendarz, w którym dzień jest tym jaśniejszy, im więcej się działo.</p></li>
+        <li class="gcard g4 rv"><div class="art" aria-hidden="true"><div class="art-num">Bash <span data-count="385">385</span>×</div></div><p class="lab">Slajd 8</p><h3>Ulubione narzędzia</h3><p>Po co Claude sięgał najczęściej: terminal, edycja plików, połączenia MCP.</p></li>
+        <li class="gcard g5 rv"><div class="art" aria-hidden="true"><div class="art-num">13,4 h</div></div><p class="lab">Slajd 10</p><h3>Najdłuższy maraton</h3><p>Najdłuższa rozmowa: tytuł, liczba wiadomości i godziny faktycznej pracy.</p></li>
+        <li class="gcard g6 rv"><div class="art" aria-hidden="true"><div class="art-split" id="split"><div style="flex-grow:1;background:#c8613b;color:#fff">Claude 22</div><div style="flex-grow:1;background:#f3ede4;color:#1f1a16">Codex 6</div></div></div><p class="lab">Slajd 12</p><h3>Claude kontra Codex</h3><p>Jeśli używasz też Codexa, zobaczysz, kto dostał więcej Twoich rozmów.</p></li>
       </ul>
     </section>
 
@@ -875,7 +875,7 @@ SOFTWARE.</pre>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
     </button>
   </div>
-  <section class="t-stage" id="tStage" aria-roledescription="karuzela" aria-label="Claude Wrapped, 12 slajdów">
+  <section class="t-stage" id="tStage" aria-roledescription="karuzela" aria-label="Claude Wrapped, 13 slajdów">
     <div class="t-segs" id="tSegs" aria-hidden="true"></div>
     <div id="tSlides" aria-live="off"></div>
     <canvas class="t-confetti" id="tConfetti" aria-hidden="true"></canvas>
@@ -938,7 +938,7 @@ SOFTWARE.</pre>
 
   /* ---------- drogomierz ---------- */
   const odo = $('odo');
-  let odoVal = 412006913;
+  const odoVal = 412006913;
   function renderOdo(v, instant) {
     const str = nf(v).replace(/\s/g, ' ');
     if (odo.dataset.len !== String(str.length)) {
@@ -959,11 +959,6 @@ SOFTWARE.</pre>
   renderOdo(0, true);
   if (motionOff) renderOdo(odoVal, true);
   else setTimeout(() => renderOdo(odoVal), 700);
-  setInterval(() => {
-    if (motionOff || document.hidden) return;
-    odoVal += 2000 + Math.floor(Math.random() * 38000);
-    renderOdo(odoVal);
-  }, 2600);
 
   /* ---------- wykres w karcie ---------- */
   const days = [3, 5, 4, 9, 7, 12, 22, 14, 10, 16, 19, 11, 8, 13, 18, 24, 15, 9, 14, 20, 17, 26, 21, 30];
@@ -1315,7 +1310,7 @@ SOFTWARE.</pre>
   $('resetNotice').addEventListener('click', () => { store.del('cw-notice'); notice.hidden = false; say('Zapisany wybór wyczyszczony. Komunikat jest widoczny na dole strony.'); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !notice.hidden) closeNotice(); });
 
-  /* ---------- próbne uruchomienie: pełne 12 slajdów ---------- */
+  /* ---------- próbne uruchomienie: pełne 13 slajdów ---------- */
   const trial = $('trial'), tStage = $('tStage'), tSlidesEl = $('tSlides'), tSegsEl = $('tSegs'), tCount = $('tCount');
   const tPlayBtn = $('tPlay'), tPlayIco = $('tPlayIco');
   const BG = [
@@ -1338,6 +1333,9 @@ SOFTWARE.</pre>
       html: L(0, 'Liczby, które mówią same za siebie', 'k') + L(1, 'Bez żartów.', 'mid') +
         `<div class="t-tiles ln" style="--n:2"><div><b data-count="22">22</b><span>rozmowy</span></div><div><b data-count="278">278</b><span>wiadomości</span></div><div><b>26 h</b><span>aktywnej pracy</span></div><div><b data-count="4036">4 036</b><span>akcji Claude</span></div></div>` +
         L(3, 'I <b>15 197</b> linijek kodu dopisanych do plików.') },
+    { label: 'Magiczne słowo: „proszę” padło 41 razy, w 12% wiadomości.',
+      html: L(0, 'Magiczne słowo', 'k') + L(1, '<span data-count="41">41</span>', 'big') + L(1, 'razy padło „proszę”', 'mid') + L(2, 'Pojawiło się w <b>12%</b> Twoich wiadomości.') +
+        rows([['Polski', 29], ['Angielski', 12]], 29) + L(3, 'Liczone we wszystkich językach: proszę, please, bitte, por favor, s’il te plaît, お願いします…', 's', ';opacity:.8') },
     { label: 'Pora dnia: nocny marek. Najwięcej aktywności około północy.',
       html: moon + L(0, 'Twoja pora na kodowanie', 'k') + L(1, 'Nocny marek', 'mid') + L(2, 'Kiedy inni śpią, Ty dopiero się rozkręcasz. Najwięcej działo się około <b>0:00</b>.') +
         `<div class="mini-hours ln" style="--n:3">${hrs.map((v) => `<b class="${v === 10 ? 'hi' : ''}" data-h="${8 + v * 9}"></b>`).join('')}</div>` },
@@ -1373,7 +1371,7 @@ SOFTWARE.</pre>
     ['#a04a5a', '#40182a', '#1a0a10', '#f0a4b0'], ['#6a8a6a', '#2a3a2a', '#0f160f', '#cfe0b8'],
     ['#c8613b', '#2a2440', '#140f12', '#f3ede4'], ['#e07a4f', '#a8743c', '#24120a', '#ffe0c8'],
   ];
-  const MOT = ['rays', 'rain num:412', 'grid', 'clock', 'stripes num:Sob', 'embers', 'orbit', 'rings', 'num:13,4', 'grid num:$', 'split', 'rays embers'];
+  const MOT = ['rays', 'rain num:412', 'grid', 'rings', 'clock', 'stripes num:Sob', 'embers', 'orbit', 'rings', 'num:13,4', 'grid num:$', 'split', 'rays embers'];
   const rnd = (k, m) => ((k * 9301 + 49297) % 233280) / 233280 * m;
   function motif(i) {
     return MOT[i].split(' ').map((t) => {
